@@ -120,7 +120,7 @@ audio,video{width:100%;border-radius:10px}
 <script>
 /* ====== CÀI ĐẶT: dán URL /exec của Apps Script vào ENDPOINT ====== */
 const CONFIG = {
-  ENDPOINT: 'https://script.google.com/macros/s/AKfycbw3U2SN3JZhe7w2cqCsVK1w9f78WrjokKi-JW0VIaQFIwcOKsYsyZ2axA1PxvP9NWS3/exec',
+  ENDPOINT: 'https://script.google.com/macros/s/AKfycbznWECz3qdQKKsnxw1HBIqfcUUiBIEJR_RZ7zsF0JEQBMzCGbQ-gDzeEsoswQK20Lwwjg/exec',
   TEACHER: 'cô Nga',
   MAX_IMAGES: 6,
   REC_MAX_SEC: 300            // ghi hình/ghi âm tối đa 5 phút
@@ -350,6 +350,8 @@ function itemView(id) {
   const it = S.data.items.find(x => x.id === id);
   if (!it) { location.hash = ''; return; }
   S.cur = it; S.imgs = []; S.media = null;
+  S.seen = S.seen || {};
+  if (!S.seen[id]) { S.seen[id] = 1; api({ action: 'view', code: S.code, itemId: id }, true); }
   S.draft = loadDraft(id);
   const sub = S.data.subs[id];
   const submitted = !!(sub && sub.attempts);
