@@ -60,6 +60,23 @@ code{background:#f2efe9;padding:2px 6px;border-radius:6px;font-size:13px}
 .sec-h{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:20px 0 8px}
 table.items td{vertical-align:middle}
 .st{white-space:nowrap}
+a.ttl{color:var(--ink);font-weight:700;text-decoration:none}a.ttl:hover{color:var(--brand);text-decoration:underline}
+.fmt{border:1px dashed var(--line);border-radius:12px;padding:10px;background:#fcfbf8}
+.fmt-row{display:flex;gap:10px;flex-wrap:wrap}.fmt-row label{flex:1;min-width:200px}
+.fmt-help{margin-top:8px;display:grid;gap:4px}
+.qgrid{display:flex;flex-direction:column;gap:6px}
+.qrow{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.qn{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:inline-grid;place-items:center;font-weight:700;font-size:12px;background:#fff}
+.ob{display:inline-block;min-width:30px;padding:3px 9px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-weight:600;font-size:12.5px;text-align:center}
+.ob.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.ib{display:inline-block;min-width:160px;padding:3px 10px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--muted);font-size:12.5px}
+.qgrid .ib{color:var(--ok);font-weight:600;border-color:#bfe3cf;background:var(--okbg)}
+.fake{border:1.5px solid var(--line);border-radius:10px;padding:14px;color:var(--muted);min-height:70px;background:#fff}
+.row-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.guide{white-space:pre-wrap;background:#faf8f4;border-left:4px solid var(--brand);border-radius:8px;padding:8px 12px;margin:8px 0}
+.pv-de{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;max-height:52vh;overflow:auto;font-size:14.5px}
+.pv-de table{border-collapse:collapse}.pv-de td,.pv-de th{border:1px solid var(--line);padding:4px 6px}.pv-de img,.pv-att img{max-width:100%;border-radius:8px}
+.pv-audio{margin:8px 0}.pv-audio audio{width:100%}
 .prog{white-space:nowrap;min-width:110px}.prog span{font-size:12.5px;margin-left:6px}
 .mini{display:inline-block;width:60px;height:6px;border-radius:9px;background:#eee;vertical-align:middle;overflow:hidden}
 .mini i{display:block;height:100%;background:#4a7fc1}.mini i.g{background:var(--ok)}
@@ -238,14 +255,14 @@ function tongView() {
       <th colspan="2">${esc(g.name)}</th><th>Hạn nộp</th><th>Trạng thái</th><th>Đã xem</th><th>Đã nộp</th><th>Đã chấm</th><th></th></tr></thead><tbody>
       ${g.list.map(it => { const x = itemStats(it); return `<tr>
         <td class="small muted">${esc(it.id)}</td>
-        <td><b>${esc(it.title)}</b><br><span class="tag">${esc(it.skill)}</span> <span class="small muted">${esc(it.type)}${it.type === 'Đáp án' ? ` · ${it.n} câu · ${esc(it.kind)}` : ''}</span>
+        <td><a href="#" class="ttl" data-view="${esc(it.id)}">${esc(it.title)}</a><br><span class="tag">${esc(it.skill)}</span> <span class="small muted">${esc(fmtName(it.type, it.kind))}${it.type === 'Đáp án' ? ` · ${it.n} câu` : ''}</span>
           ${x.noKey ? '<span class="tag late">Thiếu đáp án</span>' : ''}${it.skill === 'Nghe' && !it.audioDrive && !it.audioUrl ? '<span class="tag late">Chưa có audio</span>' : ''}</td>
         <td class="small" style="white-space:nowrap">${it.due ? fmt(it.due) : '<span class="muted">Chưa có</span>'}</td>
         <td><span class="st ${x.state[0]}">${x.state[1]}</span></td>
         <td class="prog">${bar(x.seen, x.N)}</td>
         <td class="prog">${bar(x.sub, x.N)}</td>
         <td class="prog">${bar(x.graded, x.N, 'g')}${x.wait ? `<br><a href="#" class="small" data-cham="${esc(it.id)}">${x.wait} chờ chấm</a>` : ''}</td>
-        <td style="white-space:nowrap"><button class="btn sm sec" data-edit="${esc(it.id)}">✎ Sửa</button> <button class="btn sm sec" data-cham="${esc(it.id)}">Bài nộp</button></td>
+        <td style="white-space:nowrap"><button class="btn sm sec" data-view="${esc(it.id)}">👁 Xem</button> <button class="btn sm sec" data-edit="${esc(it.id)}">✎ Sửa</button> <button class="btn sm sec" data-cham="${esc(it.id)}">Bài nộp</button></td>
       </tr>`; }).join('')}</tbody></table></div>`).join('') : '<div class="card muted">Chưa giao bài nào.</div>'}
     <h3 class="sec-h">Từng học sinh</h3>
     <div class="tbl"><table><thead><tr><th>Học sinh</th><th>Đã nộp</th>
@@ -266,6 +283,7 @@ function tongView() {
   app.querySelectorAll('td.c').forEach(td => td.onclick = () => { T.f.code = td.dataset.code; T.f.id = td.dataset.id; T.f.st = 'all'; T.tab = 'cham'; render(); });
   app.querySelectorAll('[data-cham]').forEach(b => b.onclick = e => { e.preventDefault(); T.f.code = ''; T.f.id = b.dataset.cham; T.f.st = 'all'; T.tab = 'cham'; render(); });
   app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editItem(b.dataset.edit));
+  app.querySelectorAll('[data-view]').forEach(b => b.onclick = e => { e.preventDefault(); previewItem(b.dataset.view); });
 }
 
 /* ---------- Sửa một mục đã giao ---------- */
@@ -279,8 +297,7 @@ function editItem(id) {
       <label>Buổi<input type="text" name="buoi" value="${esc(it.buoi)}"></label>
       <label>Hạn nộp<input type="datetime-local" name="due" value="${esc(toLocal(it.due))}"></label>
       <label>Kỹ năng<select name="skill">${SKILLS.map(v => opt(v, it.skill)).join('')}</select></label>
-      <label>Loại<select name="type">${TYPES.map(v => opt(v, it.type)).join('')}</select></label>
-      <label class="t-auto">Kiểu ô<input type="text" name="kind" list="kinds2" value="${esc(it.kind)}"></label>
+      ${fmtPicker(it.type, it.kind)}
       <label class="t-auto">Câu bắt đầu<input type="number" name="start" min="1" value="${esc(it.start)}"></label>
       <label class="w2 t-auto">Đáp án (mỗi câu một dòng)<textarea name="key" rows="6">${esc(it.key.join('\n'))}</textarea></label>
       <label class="w2">Hướng dẫn thêm cho học sinh<textarea name="guide">${esc(it.guide)}</textarea></label>
@@ -292,22 +309,24 @@ function editItem(id) {
     </div></div>
     <div class="mf"><button class="btn" data-save>Lưu thay đổi</button><button class="btn sec" data-x>Hủy</button>
       <span style="flex:1"></span><button class="btn sm sec" data-del style="color:var(--bad)">Xóa mục</button></div>
-    <datalist id="kinds2">${KINDS.map(k => `<option value="${esc(k)}">`).join('')}</datalist></div>`;
+    </div>`;
   document.body.appendChild(ov);
   const q = n => ov.querySelector(`[name="${n}"]`), msg = ov.querySelector('#e-msg');
+  let curTK = { type: it.type, kind: it.kind };
   const sync = () => {
-    const t = q('type').value;
+    const t = curTK.type;
     ov.querySelectorAll('.t-auto').forEach(e => e.classList.toggle('hide', t !== 'Đáp án'));
     ov.querySelectorAll('.t-viet').forEach(e => e.classList.toggle('hide', t !== 'Viết'));
   };
-  q('type').onchange = sync; sync();
+  const readTK = wireFmt(ov.querySelector('.fmt'), tk => { curTK = tk; sync(); });
+  curTK = readTK(); sync();
   const close = () => ov.remove();
   ov.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
   ov.onclick = e => { if (e.target === ov) close(); };
   ov.querySelector('[data-save]').onclick = async e => {
     const f = { title: q('title').value.trim(), buoi: q('buoi').value.trim(), due: q('due').value ? new Date(q('due').value).getTime() : '',
-      skill: q('skill').value, type: q('type').value, guide: q('guide').value, allowImg: q('allowImg').checked, show: q('show').checked,
-      kind: q('kind').value.trim() || 'Điền từ', start: +q('start').value || 1, minWords: q('minWords').value };
+      skill: q('skill').value, type: readTK().type, guide: q('guide').value, allowImg: q('allowImg').checked, show: q('show').checked,
+      kind: readTK().kind || 'Điền từ', start: +q('start').value || 1, minWords: q('minWords').value };
     if (!f.title) return msg.innerHTML = '<div class="bad">Thiếu tiêu đề.</div>';
     if (f.type === 'Đáp án') {
       f.key = parseKey(q('key').value);
@@ -412,6 +431,151 @@ async function saveGrade(b) {
   msg.textContent = '✓ Đã lưu'; msg.className = 'msg saved';
 }
 
+
+
+/* ---------- Dạng bài quen thuộc ---------- */
+const LET = o => String.fromCharCode(64 + o);
+const FORMATS = [
+  { id: 'mc1', g: 'auto', name: 'Trắc nghiệm chọn 1 đáp án', en: 'Multiple choice', opts: 4, kind: o => 'A-' + LET(o), key: 'B\nD\nA', note: 'Học sinh bấm một chữ cái cho mỗi câu.' },
+  { id: 'mcN', g: 'auto', name: 'Trắc nghiệm chọn nhiều đáp án', en: 'Choose TWO/THREE letters', opts: 5, kind: o => 'A-' + LET(o) + ' nhiều', key: 'B,D\nA,E', note: 'Học sinh bấm nhiều chữ cái; thứ tự không quan trọng. Đáp án mỗi câu viết liền, cách nhau bằng dấu phẩy.' },
+  { id: 'match', g: 'auto', name: 'Nối, ghép', en: 'Matching headings, information, features, sentence endings', opts: 6, kind: o => 'A-' + LET(o) + ' nối', key: 'C\nA\nF', note: 'Mỗi câu chọn một chữ cái trong danh sách (A, B, C…). Danh sách nằm trong đề.' },
+  { id: 'tfng', g: 'auto', name: 'True / False / Not Given', en: 'Reading, Listening', kind: () => 'T/F/NG', key: 'TRUE\nNOT GIVEN\nF', note: 'Đáp án gõ TRUE, FALSE, NOT GIVEN hoặc T, F, NG.' },
+  { id: 'ynng', g: 'auto', name: 'Yes / No / Not Given', en: 'Reading (ý kiến tác giả)', kind: () => 'Y/N/NG', key: 'YES\nNO\nNG', note: 'Đáp án gõ YES, NO, NOT GIVEN hoặc Y, N, NG.' },
+  { id: 'tf', g: 'auto', name: 'True / False', en: 'Đúng hoặc sai', kind: () => 'True/False', key: 'True\nFalse', note: 'Đáp án gõ True hoặc False.' },
+  { id: 'yn', g: 'auto', name: 'Yes / No', en: 'Có hoặc không', kind: () => 'Yes/No', key: 'Yes\nNo', note: 'Đáp án gõ Yes hoặc No.' },
+  { id: 'gap', g: 'auto', name: 'Điền vào chỗ trống', en: 'Gap fill; hoàn thành câu, ghi chú, bảng, tóm tắt, form', kind: () => 'Điền từ', key: 'library\n(the) station\n15/fifteen', note: 'Học sinh gõ chữ. Nhiều đáp án đúng: cách nhau bằng /. Phần không bắt buộc: để trong ngoặc ( ). Không phân biệt hoa thường.' },
+  { id: 'short', g: 'auto', name: 'Trả lời ngắn', en: 'Short answer, NO MORE THAN … WORDS', kind: () => 'Trả lời ngắn', key: 'by train\n(in) 1998', note: 'Như điền chỗ trống: dùng / cho nhiều đáp án, ( ) cho phần không bắt buộc.' },
+  { id: 'gram', g: 'auto', name: 'Chia động từ, viết lại câu', en: 'Grammar: verb forms, sentence transformation', kind: () => 'Chia động từ', key: 'has lived/has been living\nwent', note: 'Mỗi câu một đáp án; câu có nhiều cách đúng thì cách nhau bằng /.' },
+  { id: 'custom', g: 'auto', name: 'Chọn trong danh sách riêng', en: 'Ví dụ Agree/Disagree, Formal/Informal', kind: (o, c) => c || 'Agree/Disagree', key: 'Agree\nDisagree', note: 'Cô tự đặt các lựa chọn, cách nhau bằng /. Học sinh bấm nút.' },
+  { id: 'write', g: 'gv', name: 'Viết đoạn hoặc bài', en: 'Writing Task 1, Task 2, đặt câu với từ mới', type: 'Viết', note: 'Học sinh gõ bài (có đếm từ) hoặc chụp bài viết tay. Cô chấm.' },
+  { id: 'speak', g: 'gv', name: 'Nói: ghi âm hoặc quay video', en: 'Speaking, shadowing, đọc to', type: 'Nói', note: 'Học sinh quay/ghi âm trên trang, chọn clip có sẵn hoặc dán link. Cô chấm.' },
+  { id: 'photo', g: 'gv', name: 'Nộp ảnh bài làm', en: 'Bài làm trên giấy hoặc trong sách', type: 'Ảnh', note: 'Học sinh chụp và gửi ảnh. Cô chấm.' }
+];
+const FMT = Object.fromEntries(FORMATS.map(f => [f.id, f]));
+function formatOf(type, kind) {
+  kind = String(kind || '').trim();
+  if (type === 'Viết') return { id: 'write' }; if (type === 'Nói') return { id: 'speak' }; if (type === 'Ảnh') return { id: 'photo' };
+  let m;
+  if ((m = kind.match(/^A-([B-L])\s*nhiều/i))) return { id: 'mcN', opts: m[1].charCodeAt(0) - 64 };
+  if ((m = kind.match(/^A-([B-L])\s*nối/i))) return { id: 'match', opts: m[1].charCodeAt(0) - 64 };
+  if ((m = kind.match(/^A-([B-L])$/i))) return { id: 'mc1', opts: m[1].toUpperCase().charCodeAt(0) - 64 };
+  if (kind === 'T/F/NG') return { id: 'tfng' }; if (kind === 'Y/N/NG') return { id: 'ynng' };
+  if (/^true\/false$/i.test(kind)) return { id: 'tf' }; if (/^yes\/no$/i.test(kind)) return { id: 'yn' };
+  if (kind === 'Trả lời ngắn') return { id: 'short' }; if (kind === 'Chia động từ') return { id: 'gram' };
+  if (kind.includes('/')) return { id: 'custom', custom: kind };
+  return { id: 'gap' };
+}
+function fmtName(type, kind) {
+  const f = formatOf(type, kind), d = FMT[f.id];
+  return d.name + (f.opts ? ` (A–${LET(f.opts)})` : f.id === 'custom' ? ` (${f.custom})` : '');
+}
+function fmtToTK(id, opts, custom) {
+  const d = FMT[id];
+  return d.type ? { type: d.type, kind: '' } : { type: 'Đáp án', kind: d.kind(opts || d.opts, custom) };
+}
+function letters(kind) {
+  if (/^T\/F\/NG/.test(kind)) return ['TRUE', 'FALSE', 'NOT GIVEN'];
+  if (/^Y\/N\/NG/.test(kind)) return ['YES', 'NO', 'NOT GIVEN'];
+  const m = String(kind).match(/^A-([B-L])/);
+  if (!m) return String(kind).includes('/') ? kind.split('/').map(x => x.trim()).filter(Boolean) : null;
+  const out = []; for (let c = 65; c <= m[1].charCodeAt(0); c++) out.push(String.fromCharCode(c)); return out;
+}
+function fmtPicker(type, kind) {
+  const f = formatOf(type, kind);
+  const o = g => FORMATS.filter(x => x.g === g).map(x => `<option value="${x.id}" ${x.id === f.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  return `<div class="fmt w4">
+    <div class="fmt-row">
+      <label>Dạng bài<select data-fmt><optgroup label="Tự chấm: học sinh biết ngay đúng/sai">${o('auto')}</optgroup><optgroup label="Cô chấm">${o('gv')}</optgroup></select></label>
+      <label class="fmt-opts">Số lựa chọn<select data-fmtopts>${[2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${n === (f.opts || FMT[f.id].opts || 4) ? 'selected' : ''}>${n} (A–${LET(n)})</option>`).join('')}</select></label>
+      <label class="fmt-custom">Các lựa chọn, cách nhau bằng /<input type="text" data-fmtcustom value="${esc(f.custom || 'Agree/Disagree')}"></label>
+    </div>
+    <div class="fmt-help"></div></div>`;
+}
+function wireFmt(root, onChange) {
+  const sel = root.querySelector('[data-fmt]'), op = root.querySelector('[data-fmtopts]'), cu = root.querySelector('[data-fmtcustom]');
+  const upd = fire => {
+    const d = FMT[sel.value];
+    root.querySelector('.fmt-opts').classList.toggle('hide', !d.opts);
+    root.querySelector('.fmt-custom').classList.toggle('hide', d.id !== 'custom');
+    const tk = fmtToTK(d.id, +op.value, cu.value.trim());
+    root.querySelector('.fmt-help').innerHTML = `<div class="small"><b>${esc(d.name)}</b> · <span class="muted">${esc(d.en)}</span></div>
+      <div class="small muted">${esc(d.note)}</div>
+      ${tk.type === 'Đáp án' ? `<div class="mini-q small"><span class="muted">Học sinh thấy:</span> ${answerRow(1, tk.kind, '', true)}</div>
+      <div class="small muted">Ví dụ ô Đáp án: <code>${esc(d.key).replace(/\n/g, '</code> <code>')}</code> (mỗi câu một dòng)</div>` : ''}`;
+    if (fire) onChange(tk);
+  };
+  sel.onchange = () => upd(true); op.onchange = () => upd(true); cu.oninput = () => upd(true);
+  upd(false);
+  return () => fmtToTK(sel.value, +op.value, cu.value.trim());
+}
+function answerRow(n, kind, key, mini) {
+  const opts = letters(kind), multi = /nhiều/i.test(kind);
+  const ks = String(key || '').toUpperCase();
+  const on = o => key && (multi ? ks.replace(/[^A-Z]/g, '').includes(o) : ks.split('/').some(k => k.trim() === o.toUpperCase() || (o === 'NOT GIVEN' && k.trim() === 'NG') || (o === 'TRUE' && k.trim() === 'T') || (o === 'FALSE' && k.trim() === 'F') || (o === 'YES' && k.trim() === 'Y') || (o === 'NO' && k.trim() === 'N')));
+  const ctl = opts ? opts.map(o => `<span class="ob ${on(o) ? 'on' : ''}">${o === 'NOT GIVEN' ? 'NG' : esc(o)}</span>`).join('')
+    : `<span class="ib">${key ? esc(key) : 'ô gõ chữ'}</span>`;
+  return `<span class="qrow"><span class="qn">${n}</span>${ctl}</span>`;
+}
+function answerPreview(it) {
+  if (it.type === 'Đáp án') {
+    if (!it.n) return '<div class="bad">Chưa có số câu.</div>';
+    return `<div class="small muted" style="margin:6px 0">Ô trả lời của học sinh. Đáp án được tô xanh.</div><div class="qgrid">` +
+      Array.from({ length: it.n }, (_, i) => answerRow(it.start + i, it.kind, it.key[i] || '')).join('') + `</div>` +
+      (it.key.some(k => !String(k).trim()) ? '<div class="bad" style="margin-top:6px">Còn câu chưa có đáp án.</div>' : '');
+  }
+  if (it.type === 'Viết') return `<div class="fake">Học sinh gõ bài ở đây…${it.minWords ? ` (tối thiểu ${it.minWords} từ)` : ''}</div>${it.allowImg ? '<div class="small muted">📷 Có thể chụp và gửi ảnh bài viết tay.</div>' : ''}`;
+  if (it.type === 'Nói') return `<div class="row-btns"><span class="ob">🎥 Quay video</span><span class="ob">🎙️ Chỉ ghi âm</span><span class="ob">📁 Chọn clip có sẵn</span></div><div class="small muted">hoặc dán link Google Drive/YouTube${it.allowImg ? ' · có thể gửi kèm ảnh' : ''}</div>`;
+  return `<div class="row-btns"><span class="ob">📷 Chụp hoặc chọn ảnh</span></div>`;
+}
+async function teacherFile(id) {
+  T.fileCache = T.fileCache || {};
+  if (T.fileCache[id] && typeof T.fileCache[id] === 'object') return T.fileCache[id];
+  const r = await api({ action: 'file', token: T.token, id });
+  if (!r.ok) return null;
+  const bin = atob(r.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return T.fileCache[id] = { url: URL.createObjectURL(new Blob([u8], { type: r.mime })), mime: r.mime, name: r.name };
+}
+function previewItem(id) {
+  const it = T.d.items.find(i => i.id === id); if (!it) return;
+  const inline = new Set((String(it.content || '').match(/data-drive="([-\w]+)"/g) || []).map(x => x.slice(12, -1)));
+  const extra = (it.attach || []).filter(x => !inline.has(x));
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  ov.innerHTML = `<div class="modal"><div class="mh"><div><div class="small muted">${esc(it.id)} · ${esc(it.buoi)} · ${esc(it.skill)}</div><b style="font-size:17px">${esc(it.title)}</b></div>
+      <button class="btn sm sec" data-x>✕</button></div>
+    <div style="padding:14px 16px">
+      <div class="row-btns" style="margin-bottom:8px"><span class="tag">${esc(fmtName(it.type, it.kind))}</span>
+        <span class="tag ${it.due && T.d.now > it.due ? 'late' : ''}">Hạn: ${it.due ? esc(fmt(it.due)) : 'chưa có'}</span>
+        ${it.hidden ? '<span class="tag late">Đang ẩn với học sinh</span>' : '<span class="tag ok">Học sinh đang thấy</span>'}</div>
+      ${it.guide ? `<div class="guide">${esc(it.guide)}</div>` : ''}
+      ${it.audioDrive || it.audioUrl ? `<div class="pv-audio">${it.audioUrl ? `<audio controls src="${esc(it.audioUrl)}"></audio>` : `<button class="btn sm sec" data-play>▶ Nghe audio</button>`}</div>` : (it.skill === 'Nghe' ? '<div class="bad">Chưa có audio.</div>' : '')}
+      ${it.content || extra.length ? `<div class="pv-de"><div class="small muted" style="margin-bottom:4px">Đề bài</div>${sanitizeT(it.content)}<div class="pv-att"></div></div>` : '<div class="small muted">Không có đề trên trang (học sinh làm theo sách).</div>'}
+      <h4 style="margin:14px 0 4px">Phần trả lời</h4>${answerPreview(it)}
+    </div>
+    <div class="mf"><button class="btn" data-edit>✎ Sửa mục này</button><button class="btn sec" data-x>Đóng</button></div></div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('[data-edit]').onclick = () => { close(); editItem(id); };
+  const pb = ov.querySelector('[data-play]');
+  if (pb) pb.onclick = async () => {
+    pb.disabled = true; pb.textContent = 'Đang tải…';
+    const r = await api({ action: 'audio', token: T.token, item: id });
+    if (!r.ok) { pb.textContent = 'Lỗi: ' + r.error; return; }
+    const bin = atob(r.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    pb.outerHTML = `<audio controls autoplay src="${URL.createObjectURL(new Blob([u8], { type: r.mime }))}"></audio>`;
+  };
+  (async () => {
+    for (const img of ov.querySelectorAll('.pv-de img[data-drive]')) { const f = await teacherFile(img.dataset.drive); if (f) img.src = f.url; }
+    const box = ov.querySelector('.pv-att');
+    for (const fid of extra) {
+      const f = await teacherFile(fid); if (!box.isConnected) return;
+      const d = document.createElement('div');
+      d.innerHTML = !f ? '<span class="small muted">Không tải được tệp.</span>' : /^image/.test(f.mime) ? `<img src="${f.url}" alt="">` : `<a href="${f.url}" download="${esc(f.name)}">📎 ${esc(f.name)}</a>`;
+      box.appendChild(d);
+    }
+  })();
+}
 
 /* ---------- Giao bài: tải file đề, hệ thống tự tách bài ---------- */
 const A = { buoi: '', due: '', cards: [] };
@@ -591,9 +755,8 @@ function drawCards() {
       <label class="w4">Tiêu đề<input type="text" data-f="title" value="${esc(c.title)}"></label>
       <label>Hạn nộp<input type="datetime-local" data-f="due" value="${esc(c.due || '')}"></label>
       <label>Kỹ năng<select data-f="skill">${SKILLS.map(x => opt(x, c.skill)).join('')}</select></label>
-      <label>Loại<select data-f="type">${TYPES.map(x => opt(x, c.type, x === 'Đáp án' ? 'Đáp án (tự chấm)' : x === 'Nói' ? 'Nói (nộp clip)' : x === 'Ảnh' ? 'Ảnh (chỉ nộp ảnh)' : x)).join('')}</select></label>
-      ${c.type === 'Đáp án' ? `<label>Kiểu ô<input type="text" data-f="kind" list="kinds" value="${esc(c.kind)}"></label>
-      <label>Số câu<input type="number" min="0" data-f="n" value="${esc(c.n)}"></label>
+      ${fmtPicker(c.type, c.kind)}
+      ${c.type === 'Đáp án' ? `<label>Số câu<input type="number" min="0" data-f="n" value="${esc(c.n)}"></label>
       <label>Câu bắt đầu<input type="number" min="1" data-f="start" value="${esc(c.start)}"></label>
       <label class="w2">Đáp án (mỗi câu một dòng, hoặc cách nhau bằng |)<textarea data-f="key" placeholder="B\nA\n(the) library/library">${esc(c.key)}</textarea></label>` : ''}
       ${c.type === 'Viết' ? `<label>Số từ tối thiểu<input type="number" min="0" data-f="minWords" value="${esc(c.minWords)}"></label>` : ''}
@@ -601,14 +764,20 @@ function drawCards() {
       <label>Audio (nếu có)<input type="file" data-f="audio" accept="audio/*,.mp3,.m4a,.wav">${c.audio ? `<span class="small">✓ ${esc(c.audio.name)}</span>` : ''}</label>
       <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-f="allowImg" ${c.allowImg ? 'checked' : ''}> Cho nộp kèm ảnh</label>
       <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-f="show" ${c.show ? 'checked' : ''}> Hiện cho học sinh</label>
-      <div class="w4">${iss.map(([k, t]) => `<div class="${k}">⚠ ${esc(t)}</div>`).join('')}</div>
+      <div class="w4 iss">${iss.map(([k, t]) => `<div class="${k}">⚠ ${esc(t)}</div>`).join('')}</div>
     </div>
-    ${c.content || c.files.length ? `<details class="prev"><summary class="small">Xem đề học sinh sẽ thấy</summary><div class="ct">${c.content}
-      ${c.files.length ? `<div class="thumbs">${c.files.map(f => /^image/.test(f.type) ? `<img src="${URL.createObjectURL(f)}">` : `<span class="tag">📎 ${esc(f.name)}</span>`).join('')}</div>` : ''}</div></details>` : ''}
+    <details class="prev"><summary class="small">👁 Xem bài như học sinh thấy</summary><div class="ct">${c.content}
+      ${c.files.length ? `<div class="thumbs">${c.files.map(f => /^image/.test(f.type) ? `<img src="${URL.createObjectURL(f)}">` : `<span class="tag">📎 ${esc(f.name)}</span>`).join('')}</div>` : ''}
+      <h4 style="margin:12px 0 4px">Phần trả lời</h4>${answerPreview({ type: c.type, kind: c.kind, n: +c.n || 0, start: +c.start || 1, key: c.type === 'Đáp án' ? (k => k.length ? k : Array(+c.n || 0).fill(''))(parseKey(c.key)) : [], minWords: c.minWords, allowImg: c.allowImg })}</div></details>
     </div>`;
-  }).join('') + `<datalist id="kinds">${KINDS.map(k => `<option value="${esc(k)}">`).join('')}</datalist>`;
+  }).join('');
   box.querySelectorAll('.acard').forEach(el => {
     const c = A.cards[+el.dataset.i];
+    wireFmt(el.querySelector('.fmt'), tk => {
+      c.type = tk.type; c.kind = tk.kind || 'Điền từ';
+      if (c.type === 'Ảnh') c.allowImg = true;
+      drawCards();
+    });
     el.querySelectorAll('[data-f]').forEach(inp => {
       const f = inp.dataset.f;
       const rerender = ['type'].includes(f);
@@ -618,7 +787,7 @@ function drawCards() {
         else c[f] = inp.value;
         if (f === 'title') el.querySelector('.ah b').textContent = c.title || '(chưa có tiêu đề)';
         if (rerender || inp.type === 'file') drawCards();
-        else if (['n', 'key', 'due'].includes(f)) el.querySelector('.w4:last-of-type').innerHTML = cardIssues(c).map(([k, t]) => `<div class="${k}">⚠ ${esc(t)}</div>`).join('');
+        else if (['n', 'key', 'due'].includes(f)) el.querySelector('.iss').innerHTML = cardIssues(c).map(([k, t]) => `<div class="${k}">⚠ ${esc(t)}</div>`).join('');
       };
       inp.addEventListener(inp.tagName === 'SELECT' || inp.type === 'checkbox' || inp.type === 'file' || inp.type === 'datetime-local' ? 'change' : 'input', handler);
     });
