@@ -71,6 +71,13 @@ textarea{min-height:240px;resize:vertical;line-height:1.6}
 .opt{min-width:44px;height:40px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-weight:600;cursor:pointer}
 .opt.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .opt:disabled{cursor:default}
+.qp{font-size:15px;margin:2px 0 6px;line-height:1.45}.qo{font-size:14px;color:var(--muted);margin:-2px 0 8px;display:grid;gap:2px}
+.ex{margin-top:6px;font-size:13.5px;background:#fff8dc;color:#5c4a00;border-radius:8px;padding:6px 10px}
+textarea.dict{width:100%;min-height:58px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:15px;resize:vertical}
+.ro-line{min-height:42px;padding:8px 10px;border:1.5px dashed var(--line);border-radius:10px;background:#fff;font-size:15px}.ro-ph{color:var(--muted);font-size:13.5px}
+.ro-pool{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{padding:6px 11px;border:1.5px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:14.5px;cursor:pointer}
+.chip:disabled{opacity:.3;cursor:default}.ro-undo{border:0;background:none;color:var(--brand);font:inherit;font-size:13px;cursor:pointer;padding:2px 0}.ro-undo:disabled{color:var(--muted);cursor:default}
+select.pick{width:100%;max-width:100%;height:42px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:15px}
 .q.right{background:var(--okbg)}.q.wrong{background:var(--badbg)}
 .q .mk{margin-left:auto;font-weight:700;flex:none}
 .q.right .mk{color:var(--ok)}.q.wrong .mk{color:var(--bad)}
@@ -120,7 +127,7 @@ audio,video{width:100%;border-radius:10px}
 <script>
 /* ====== CÀI ĐẶT: dán URL /exec của Apps Script vào ENDPOINT ====== */
 const CONFIG = {
-  ENDPOINT: 'https://script.google.com/macros/s/AKfycbznWECz3qdQKKsnxw1HBIqfcUUiBIEJR_RZ7zsF0JEQBMzCGbQ-gDzeEsoswQK20Lwwjg/exec',
+  ENDPOINT: 'https://script.google.com/macros/s/AKfycbzLkU0AO3bpvBbWq1NMM6RUOfThBUedBg4NJxsYbqBIWZnfI_6YatErQPcZfvWb4YUpvw/exec',
   TEACHER: 'cô Nga',
   MAX_IMAGES: 6,
   REC_MAX_SEC: 300            // ghi hình/ghi âm tối đa 5 phút
@@ -336,7 +343,12 @@ function draftKey(id) { return 'ie06:' + S.code + ':' + id; }
 function loadDraft(id) { try { return JSON.parse(store.get(draftKey(id)) || '{}'); } catch (e) { return {}; } }
 function saveDraft() { if (S.cur) store.set(draftKey(S.cur.id), JSON.stringify(S.draft)); }
 
+function listOpts(kind) {
+  const m = String(kind || '').match(/^(Nối|Khung)\s*:([\s\S]*)$/);
+  return m ? m[2].split(/\n+/).map(x => x.trim()).filter(Boolean) : null;
+}
 function letters(kind) {
+  if (listOpts(kind)) return null;
   if (/^T\/F\/NG/.test(kind)) return ['TRUE', 'FALSE', 'NOT GIVEN'];
   if (/^Y\/N\/NG/.test(kind)) return ['YES', 'NO', 'NOT GIVEN'];
   const m = kind.match(/^A-([B-L])/);
@@ -375,14 +387,26 @@ function itemView(id) {
       const n = it.start + i, v = ans[i] || '';
       const mk = it.marks ? (it.marks[i] ? 'right' : 'wrong') : '';
       const keyTxt = it.key && it.marks && !it.marks[i] ? `<div class="key">Đáp án: ${esc(it.key[i])}</div>` : '';
-      let ctl;
-      if (opts) {
+      let ctl; const lst = listOpts(it.kind), q = (it.qs || [])[i] || null;
+      const toks = q && q.o && q.o.length ? q.o : null;
+      const head = q && q.p && !(it.kind === 'Sắp xếp' && toks && !locked && q.p.includes('/')) ? `<div class="qp">${esc(q.p)}</div>` + (toks && opts && !lst ? `<div class="qo">${toks.map(o => `<div>${esc(o)}</div>`).join('')}</div>` : '') : '';
+      const ex = q && q.e ? `<div class="ex">💡 ${esc(q.e)}</div>` : '';
+      if (it.kind === 'Sắp xếp' && toks && !locked) {
+        const ord = ((S.draft.ord || {})[i] || []).filter(k => k < toks.length);
+        ctl = `<div class="ro" data-q="${i}"><div class="ro-line">${ord.length ? esc(ord.map(k => toks[k]).join(' ')) : '<span class="ro-ph">Bấm lần lượt các từ bên dưới để ghép câu</span>'}</div>
+          <div class="ro-pool">${toks.map((t, k) => `<button class="chip" data-k="${k}" ${ord.includes(k) ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>
+          <button class="ro-undo" ${ord.length ? '' : 'disabled'}>↶ Bỏ từ cuối</button></div>`;
+      } else if (it.kind === 'Chép chính tả' || it.kind === 'Sắp xếp') {
+        ctl = `<textarea class="dict" data-q="${i}" rows="2" ${locked ? 'disabled' : ''} autocapitalize="sentences" spellcheck="false" placeholder="${it.kind === 'Sắp xếp' ? 'Gõ lại cả câu đúng thứ tự' : 'Gõ lại câu em nghe được'}">${esc(v)}</textarea>`;
+      } else if (lst) {
+        ctl = `<select class="pick" data-q="${i}" ${locked ? 'disabled' : ''}><option value="">Chọn…</option>${lst.map(o => `<option ${v === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+      } else if (opts) {
         const sel = multi ? v.toUpperCase().replace(/[^A-Z]/g, '').split('') : [v.toUpperCase()];
         ctl = `<div class="opts">` + opts.map(o => `<button class="opt ${sel.includes(o.toUpperCase()) || (o.length > 1 && v.toUpperCase() === o.toUpperCase()) ? 'on' : ''}" data-q="${i}" data-v="${o}" ${locked ? 'disabled' : ''}>${o === 'NOT GIVEN' ? 'NG' : o}</button>`).join('') + `</div>`;
       } else {
         ctl = `<input type="text" data-q="${i}" value="${esc(v)}" ${locked ? 'disabled' : ''} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Câu trả lời">`;
       }
-      return `<div class="q ${mk}"><div class="n">${n}</div><div style="flex:1;min-width:0">${ctl}${keyTxt}</div>${mk ? `<div class="mk">${mk === 'right' ? '✓' : '✗'}</div>` : ''}</div>`;
+      return `<div class="q ${mk}"><div class="n">${n}</div><div style="flex:1;min-width:0">${head}${ctl}${keyTxt}${ex}</div>${mk ? `<div class="mk">${mk === 'right' ? '✓' : '✗'}</div>` : ''}</div>`;
     }).join('') + `</div>`;
     if (!it.n) body += `<div class="notice">Bài này chưa có số câu. Em báo ${esc(CONFIG.TEACHER)} nhé.</div>`;
   }
@@ -496,6 +520,21 @@ function wireItem(it, locked) {
       app.querySelectorAll(`.opt[data-q="${q}"]`).forEach(x => x.classList.toggle('on', x === b));
     }
     saveDraft();
+  });
+  app.querySelectorAll('.q select.pick').forEach(sl => sl.onchange = () => { S.draft.answers[+sl.dataset.q] = sl.value; saveDraft(); });
+  app.querySelectorAll('.q textarea.dict').forEach(inp => inp.oninput = () => { S.draft.answers[+inp.dataset.q] = inp.value; saveDraft(); });
+  app.querySelectorAll('.ro').forEach(box => {
+    const i = +box.dataset.q, toks = ((it.qs || [])[i] || {}).o || [];
+    const draw = () => {
+      const ord = (S.draft.ord = S.draft.ord || {})[i] = (S.draft.ord[i] || []);
+      S.draft.answers[i] = ord.map(k => toks[k]).join(' ');
+      box.querySelector('.ro-line').innerHTML = ord.length ? esc(S.draft.answers[i]) : '<span class="ro-ph">Bấm lần lượt các từ bên dưới để ghép câu</span>';
+      box.querySelectorAll('.chip').forEach(c => c.disabled = ord.includes(+c.dataset.k));
+      box.querySelector('.ro-undo').disabled = !ord.length;
+      saveDraft();
+    };
+    box.querySelectorAll('.chip').forEach(c => c.onclick = () => { S.draft.ord = S.draft.ord || {}; (S.draft.ord[i] = S.draft.ord[i] || []).push(+c.dataset.k); draw(); });
+    box.querySelector('.ro-undo').onclick = () => { (S.draft.ord[i] || []).pop(); draw(); };
   });
   app.querySelectorAll('.q input').forEach(inp => inp.oninput = () => { S.draft.answers[+inp.dataset.q] = inp.value; saveDraft(); });
 
