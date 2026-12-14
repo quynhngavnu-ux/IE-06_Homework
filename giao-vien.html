@@ -310,7 +310,7 @@ function tongView() {
           const s = T.byKey[st.code + '|' + i.id]; if (s && s.attempts) n++;
           return `<td class="c" data-code="${esc(st.code)}" data-id="${esc(i.id)}" title="${esc(c.tip)}"><span class="st s-${c.k} ${c.late ? 's-late' : ''}">${esc(c.t)}</span></td>`;
         }).join('');
-        return `<tr><td><b>${esc(st.name)}</b><br><span class="muted small">${esc(st.code)}</span></td><td>${n}/${items.length}</td>${cells}</tr>`;
+        return `<tr><td><b>${esc(st.name)}</b></td><td>${n}/${items.length}</td>${cells}</tr>`;
       }).join('')}
     </tbody></table></div>
     <p class="small muted">Chưa xem (xám) · Đã xem (xanh dương) · Chờ chấm (vàng) · Đã chấm hoặc tự chấm (xanh lá) · Quá hạn (đỏ). Viền đỏ = nộp muộn. Bấm vào một ô để mở màn chấm bài của em đó.</p></details>`;
@@ -518,7 +518,7 @@ function stuTableHTML(items) {
     <select id="s-st">${opt('', f.sSt || '', 'Mọi trạng thái')}${opt('done', f.sSt || '', 'Đã chấm')}${opt('wait', f.sSt || '', 'Chờ chấm')}${opt('todo', f.sSt || '', 'Chưa nộp')}${opt('miss', f.sSt || '', 'Quá hạn chưa nộp')}${opt('late', f.sSt || '', 'Có nộp muộn')}${opt('risk', f.sSt || '', 'Cần hỗ trợ')}</select>
     <span class="small muted">${flt.length}/${rows.length} học viên</span></div>
   <div class="tbl" style="max-height:none"><table class="stu"><thead><tr><th>Học viên</th>${head}<th></th></tr></thead><tbody>
-  ${flt.map(r => `<tr><td class="who">${avatar(r.st.name)}<div><b>${esc(r.st.name)}</b>${r.risk ? ` <span class="tag late" title="${esc(r.risk)}">cần hỗ trợ</span>` : ''}<br><span class="small muted">${esc(r.st.code)}</span></div></td>${r.html}
+  ${flt.map(r => `<tr><td class="who">${avatar(r.st.name)}<div><b>${esc(r.st.name)}</b>${r.risk ? ` <span class="tag late" title="${esc(r.risk)}">cần hỗ trợ</span>` : ''}</div></td>${r.html}
     <td style="white-space:nowrap"><button class="btn sm" data-gr="${esc(r.st.code)}" ${fi ? `data-it="${esc(fi.id)}"` : ''}>Chấm bài</button> <button class="btn sm sec" data-stu="${esc(r.st.code)}">Xem chi tiết</button> <button class="btn sm sec" data-cm="${esc(r.st.code)}" ${fi ? `data-it="${esc(fi.id)}"` : ''}>Nhận xét</button></td></tr>`).join('') || `<tr><td colspan="12" class="muted">Không có học viên khớp bộ lọc.</td></tr>`}
   </tbody></table></div>`;
 }
@@ -547,7 +547,7 @@ function studentDetail(code) {
   const st = T.d.students.find(x => x.code === code); if (!st) return;
   const ov = document.createElement('div'); ov.className = 'overlay';
   const list = T.items.slice().reverse();
-  ov.innerHTML = `<div class="modal"><div class="mh"><div style="display:flex;gap:10px;align-items:center">${avatar(st.name)}<div><b style="font-size:17px">${esc(st.name)}</b><div class="small muted">${esc(st.code)}${atRisk(code) ? ' · <span style="color:var(--bad)">Cần hỗ trợ: ' + esc(atRisk(code)) + '</span>' : ''}</div></div></div><button class="btn sm sec" data-x>✕</button></div>
+  ov.innerHTML = `<div class="modal"><div class="mh"><div style="display:flex;gap:10px;align-items:center">${avatar(st.name)}<div><b style="font-size:17px">${esc(st.name)}</b><div class="small muted">${atRisk(code) ? '<span style="color:var(--bad)">Cần hỗ trợ: ' + esc(atRisk(code)) + '</span>' : ''}</div></div></div><button class="btn sm sec" data-x>✕</button></div>
     <div style="padding:12px 16px"><table class="stu"><thead><tr><th>Bài</th><th>Trạng thái</th><th>Điểm</th><th>Thời gian</th><th></th></tr></thead><tbody>
     ${list.map(it => { const s = T.byKey[code + '|' + it.id], stt = stStatus(code, it), m = s && s.attempts ? timeSpent(s, it) : null;
       return `<tr><td><span class="small muted">${esc(it.buoi)} · ${esc(it.id)}</span><br>${esc(it.title.slice(0, 70))} <span class="tag">${esc(it.skill)}</span></td><td><span class="ss ss-${stt.k}">${esc(stt.t)}</span></td>
@@ -597,7 +597,7 @@ function gradeView(code, id, queue, focusComment) {
         <div class="gqt"><button class="tg ${fin ? 'on' : ''}" data-q="${i}" data-v="1" title="Tính đúng">✓</button><button class="tg x ${!fin ? 'on' : ''}" data-q="${i}" data-v="0" title="Tính sai">✗</button></div></div>`; }).join('')}</div>`;
   };
   const nOk = () => ovr.map((o, i) => o != null ? o : auto[i]).filter(Boolean).length;
-  ov.innerHTML = `<div class="modal xl"><div class="mh"><div style="display:flex;gap:10px;align-items:center">${avatar(st.name)}<div><b>${esc(st.name)}</b> <span class="small muted">${esc(st.code)}</span>
+  ov.innerHTML = `<div class="modal xl"><div class="mh"><div style="display:flex;gap:10px;align-items:center">${avatar(st.name)}<div><b>${esc(st.name)}</b>
       <div class="small muted">${esc(it.id)} · ${esc(it.title)} · <span class="tag">${esc(it.skill)}</span> ${s && s.attempts ? `Nộp ${esc(fmt(s.time))}${s.late ? ' <span class="tag late">Muộn</span>' : ''} · thời gian làm ${minTxt(m)}${isFast(m, it) ? ' <span class="tag late">⚡ làm rất nhanh</span>' : ''}` : '<span class="tag">Chưa nộp online</span>'}</div></div></div>
       <div style="display:flex;gap:6px;align-items:center">${queue.length > 1 ? `<span class="small muted">${qi + 1}/${queue.length}</span><button class="btn sm sec" data-nav="-1" ${qi > 0 ? '' : 'disabled'}>← Trước</button><button class="btn sm sec" data-nav="1" ${qi < queue.length - 1 ? '' : 'disabled'}>Tiếp →</button>` : ''}<button class="btn sm sec" data-x>✕</button></div></div>
     <div class="gsplit">
@@ -804,7 +804,7 @@ function subCard(s, it) {
   if (s.note) body += `<p class="small"><b>Lời nhắn:</b> ${esc(s.note)}</p>`;
   if (!body) body = '<p class="muted">Không có nội dung.</p>';
   const k = s.code + '|' + s.id;
-  return `<div class="sub"><div class="h"><b>${esc(s.name)}</b><span class="muted small">${esc(s.code)}</span>
+  return `<div class="sub"><div class="h"><b>${esc(s.name)}</b>
       <span>${esc(it.id)} · ${esc(it.title)}</span><span class="tag">${esc(it.skill)}</span>
       <span class="muted small">${s.attempts ? 'Nộp ' + esc(fmt(s.time)) + (s.attempts > 1 ? ` · lần ${s.attempts}` : '') : 'Chưa nộp online'}</span>
       ${s.late ? '<span class="tag late">Muộn</span>' : ''}${s.score ? `<span class="tag ok">Đã chấm</span>` : ''}</div>
