@@ -50,6 +50,21 @@ textarea{min-height:240px;resize:vertical;line-height:1.6}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
 .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.logo{width:auto!important;min-width:38px;padding:0 10px;white-space:nowrap}
+.progress{height:8px;background:#e9e5dc;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .3s}
+.prog-card .progress i{background:var(--ok)}.prog-card{padding:16px}.pg-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.pg-n{font-size:22px}
+.pg-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;text-align:center}.pg-stats b{display:block;font-size:20px}.pg-stats span{font-size:11.5px;color:var(--muted);line-height:1.2;display:block}
+.next-card{border-left:5px solid var(--brand)}.next-card.nx-late{border-left-color:var(--bad);background:#fffaf9}.next-card.nx-soon{border-left-color:#e08a1e;background:#fffcf6}
+.nx-t{font-size:18px;font-weight:700;line-height:1.35;margin:2px 0 4px}
+.nav-h{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 4px}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.chips.scroll .chip{white-space:nowrap;flex:none}
+.chip .cn{opacity:.7;font-size:12px;margin-left:3px}
+.sel{font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink)}
+.due{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px}.d-ok{background:#e8eef7;color:var(--brand)}.d-soon{background:#ffe9cc;color:#a85a00}.d-late{background:var(--badbg);color:var(--bad)}
+.grp .g-body{display:none}.grp.open .g-body{display:block}.group-h.tog{cursor:pointer;align-items:center;background:var(--card);border-radius:12px;padding:10px 14px;box-shadow:var(--sh);gap:8px;flex-wrap:wrap}
+.gh-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.chev{font-size:22px;color:var(--muted);transition:transform .15s;line-height:1}.grp.open .chev{transform:rotate(90deg)}
+.it-b{min-width:0}.it-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:3px}.it-r .badge{margin-top:0}
+.pn{display:flex;gap:10px;margin:14px 0}.pn .btn{flex:1;min-width:0;white-space:normal;text-align:center;font-size:14px}
 .group-h{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 8px}
 .group-h b{font-size:17px}
 .item{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:12px;box-shadow:var(--sh);padding:12px 14px;margin:8px 0;cursor:pointer;border:1.5px solid transparent}
@@ -136,7 +151,7 @@ const CONFIG = {
 
 const CHUNK = 3 * 1024 * 1024;   // chia hết cho 3: ghép base64 các phần không bị lỗi
 const app = document.getElementById('app');
-const S = { code: '', data: null, filter: 'all', cur: null, draft: {}, imgs: [], media: null, rec: null };
+const S = { code: '', data: null, filter: 'all', buoi: '', skill: '', open: {}, cur: null, draft: {}, imgs: [], media: null, rec: null };
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
@@ -293,42 +308,103 @@ const skClass = s => 'sk-' + (String(s).split(' ')[0] || 'Khác');
 const skLabel = s => s === 'Từ vựng' ? 'Từ<br>vựng' : s === 'Ngữ pháp' ? 'Ngữ<br>pháp' : esc(s);
 
 /* ---------- Trang danh sách ---------- */
+const FMT_TAIL = /^(Part \d+|Multiple choice|True\/False|Fill in the blanks|Word bank|Dictation|Matching|Reorder|Error correction|Rewrite|Short answer|Essay)$/i;
+function splitTitle(t) {
+  const p = String(t || '').split(' · ').map(x => x.trim()).filter(Boolean);
+  const i = p.findIndex(x => /\b(Ex|Exercise|Task)\s*\d+/i.test(x));
+  if (i < 0) return { main: p.filter((x, k) => k === 0 || !FMT_TAIL.test(x)).join(' · ') || String(t), tag: '' };
+  const m = p[i].match(/^(.*?)\b((?:Ex|Exercise|Task)\s*\d+.*)$/i);
+  const tag = [...p.slice(0, i), (m[1] || '').trim()].filter(Boolean).join(' · ');
+  const main = [m[2], ...p.slice(i + 1)].filter((x, k) => k === 0 || !FMT_TAIL.test(x)).join(' · ');
+  return { main, tag };
+}
+function dueInfo(due, now) {
+  if (!due) return null;
+  const d = due - now, ad = Math.abs(d), days = Math.floor(ad / 864e5), h = Math.floor(ad / 36e5);
+  const rel = days >= 1 ? days + ' ngày' : h >= 1 ? h + ' giờ' : 'ít phút';
+  return d < 0 ? { c: 'late', t: 'Quá hạn ' + rel } : { c: d < 864e5 ? 'soon' : 'ok', t: 'Còn ' + rel };
+}
+const isOpen = s => s.k === 'todo' || s.k === 'late';
 function homeView() {
-  const d = S.data, items = d.items;
+  const d = S.data, items = d.items, now = d.now;
   const st = items.map(statusOf);
-  const nTodo = st.filter(s => s.k === 'todo' || s.k === 'late').length;
-  const nDone = st.length - nTodo;
+  const N = items.length, nOpen = st.filter(isOpen).length, nDone = N - nOpen;
+  const nLate = st.filter(s => s.k === 'late').length;
+  const nSoon = items.filter((it, i) => st[i].k === 'todo' && it.due && it.due - now < 864e5 && it.due > now).length;
+  let c = 0, tt = 0; items.forEach(it => { const sb = d.subs[it.id]; if (sb && it.type === 'Đáp án' && sb.total) { c += sb.correct; tt += sb.total; } });
+  const avg = tt ? Math.round(c / tt * 100) : null;
+  // gom theo buổi (để làm thanh chọn buổi)
+  const all = {};
+  items.forEach((it, i) => { const g = all[it.buoi] = all[it.buoi] || { name: it.buoi, max: -1, n: 0, done: 0 }; g.n++; if (!isOpen(st[i])) g.done++; g.max = Math.max(g.max, it.order); });
+  const buois = Object.values(all).sort((a, b) => b.max - a.max);
+  if (S.buoi && !all[S.buoi]) S.buoi = '';
+  const skills = [...new Set(items.map(i => i.skill))];
+  if (S.skill && !skills.includes(S.skill)) S.skill = '';
+  const pass = (it, s) => (!S.buoi || it.buoi === S.buoi) && (!S.skill || it.skill === S.skill) &&
+    (S.filter === 'all' || (S.filter === 'todo' && s.k === 'todo') || (S.filter === 'late' && s.k === 'late') || (S.filter === 'done' && !isOpen(s)));
   const groups = {};
-  items.forEach((it, i) => {
-    const s = st[i];
-    if (S.filter === 'todo' && !(s.k === 'todo' || s.k === 'late')) return;
-    if (S.filter === 'done' && (s.k === 'todo' || s.k === 'late')) return;
-    (groups[it.buoi] = groups[it.buoi] || { name: it.buoi, max: -1, list: [] }).list.push([it, s]);
-    groups[it.buoi].max = Math.max(groups[it.buoi].max, it.order);
-  });
+  items.forEach((it, i) => { if (!pass(it, st[i])) return; (groups[it.buoi] = groups[it.buoi] || { name: it.buoi, max: -1, list: [] }).list.push([it, st[i]]); groups[it.buoi].max = Math.max(groups[it.buoi].max, it.order); });
   const gs = Object.values(groups).sort((a, b) => b.max - a.max);
+  // bài cần làm tiếp: quá hạn trước, rồi hạn gần nhất
+  const next = items.map((it, i) => [it, st[i]]).filter(x => isOpen(x[1]))
+    .sort((a, b) => (a[1].k === 'late' ? 0 : 1) - (b[1].k === 'late' ? 0 : 1) || (a[0].due || 9e15) - (b[0].due || 9e15) || a[0].order - b[0].order)[0];
+  const focusBuoi = next ? next[0].buoi : (gs[0] && gs[0].name);
+  const filtering = S.filter !== 'all' || S.buoi || S.skill;
+  S.open = S.open || {};
+  const openG = g => g.name in S.open ? S.open[g.name] : (filtering || gs.length === 1 || g.name === focusBuoi);
+  const nt = next && splitTitle(next[0].title), ni = next && dueInfo(next[0].due, now);
+  const chip = (k, v, label) => `<button class="chip ${S[k] === v ? 'on' : ''}" data-s="${k}" data-v="${esc(v)}">${label}</button>`;
   app.innerHTML = `
-    <div class="stats">
-      <div class="stat"><b>${items.length}</b><span>Bài được giao</span></div>
-      <div class="stat"><b style="color:var(--bad)">${nTodo}</b><span>Chưa nộp</span></div>
-      <div class="stat"><b style="color:var(--ok)">${nDone}</b><span>Đã nộp</span></div>
+    <div class="card prog-card">
+      <div class="pg-top"><div><b class="pg-n">${nDone}/${N}</b> <span class="muted">bài đã nộp</span></div><b>${N ? Math.round(nDone / N * 100) : 0}%</b></div>
+      <div class="progress"><i style="width:${N ? nDone / N * 100 : 0}%"></i></div>
+      <div class="pg-stats">
+        <div><b style="color:${nLate ? 'var(--bad)' : 'var(--ink)'}">${nLate}</b><span>Quá hạn</span></div>
+        <div><b style="color:${nSoon ? '#c26a00' : 'var(--ink)'}">${nSoon}</b><span>Hạn trong 24 giờ</span></div>
+        <div><b>${nOpen}</b><span>Chưa làm</span></div>
+        <div><b style="color:var(--ok)">${avg == null ? '—' : avg + '%'}</b><span>Đúng trung bình</span></div>
+      </div>
     </div>
-    <div class="chips">
-      <button class="chip ${S.filter==='all'?'on':''}" data-f="all">Tất cả</button>
-      <button class="chip ${S.filter==='todo'?'on':''}" data-f="todo">Chưa làm</button>
-      <button class="chip ${S.filter==='done'?'on':''}" data-f="done">Đã nộp</button>
+    ${next ? `<div class="card next-card ${next[1].k === 'late' ? 'nx-late' : ni && ni.c === 'soon' ? 'nx-soon' : ''}">
+      <div class="small muted" style="font-weight:600">${next[1].k === 'late' ? '⚠ Bài quá hạn cần làm ngay' : 'Nên làm tiếp'}</div>
+      <div class="nx-t">${esc(nt.main)}</div>
+      <div class="small muted">${esc(next[0].buoi)}${nt.tag ? ' · ' + esc(nt.tag) : ''}${next[0].due ? ' · Hạn ' + esc(fmtDate(next[0].due)) : ''} ${ni ? `<span class="due d-${ni.c}">${esc(ni.t)}</span>` : ''}</div>
+      <button class="btn full" id="goNext" style="margin-top:10px">Làm bài này ›</button>
+    </div>` : (N ? '<div class="card okbox" style="margin:14px 0">🎉 Em đã nộp hết bài được giao. Giỏi lắm!</div>' : '')}
+    <div class="nav-h">Chọn buổi</div>
+    <div class="chips scroll">
+      ${chip('buoi', '', 'Tất cả')}
+      ${buois.map(g => chip('buoi', g.name, `${esc(g.name)} <span class="cn">${g.done}/${g.n}</span>`)).join('')}
+    </div>
+    <div class="chips" style="margin-top:8px">
+      ${chip('filter', 'all', 'Tất cả')}${chip('filter', 'todo', 'Chưa làm')}${nLate ? chip('filter', 'late', 'Quá hạn ' + nLate) : ''}${chip('filter', 'done', 'Đã nộp')}
+      ${skills.length > 1 ? `<select id="skSel" class="sel"><option value="">Mọi kỹ năng</option>${skills.map(k => `<option ${S.skill === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>` : ''}
       <button class="chip" id="refresh" style="margin-left:auto">↻ Tải lại</button>
     </div>
     ${gs.length ? '' : `<div class="card muted">Không có bài nào ở mục này.</div>`}
     ${gs.map(g => {
-      const due = g.list.map(x => x[0].due).filter(Boolean).sort((a,b)=>a-b)[0];
-      return `<div class="group-h"><b>${esc(g.name)}</b><span class="small muted">${due ? 'Hạn: ' + fmtDate(due) : ''}</span></div>` +
-      g.list.map(([it, s]) => `<div class="item" data-id="${esc(it.id)}">
-        <div class="sk ${skClass(it.skill)}">${skLabel(it.skill)}</div>
-        <div><div class="t">${esc(it.title)}</div><span class="badge b-${s.k}">${esc(s.t)}</span></div>
-        <div class="go">›</div></div>`).join('');
+      const open = openG(g), dn = g.list.filter(x => !isOpen(x[1])).length;
+      const pend = g.list.filter(x => isOpen(x[1]) && x[0].due).map(x => x[0].due).sort((a, b) => a - b)[0];
+      const gi = dueInfo(pend, now);
+      return `<div class="grp ${open ? 'open' : ''}" data-g="${esc(g.name)}">
+        <div class="group-h tog" data-tog="${esc(g.name)}"><div><b>${esc(g.name)}</b> <span class="small muted">· ${dn}/${g.list.length} đã nộp</span></div>
+          <div class="gh-r">${pend ? `<span class="small muted">Hạn gần nhất: ${esc(fmtDate(pend))}</span> <span class="due d-${gi.c}">${esc(gi.t)}</span>` : ''}<span class="chev">›</span></div></div>
+        <div class="g-body">` + g.list.map(([it, s]) => {
+        const tl = splitTitle(it.title), di = dueInfo(it.due, now), sb = d.subs[it.id];
+        const pct = s.k === 'done' && sb && sb.total ? ` · ${Math.round(sb.correct / sb.total * 100)}%` : '';
+        return `<div class="item" data-id="${esc(it.id)}">
+          <div class="sk ${skClass(it.skill)}">${skLabel(it.skill)}</div>
+          <div class="it-b"><div class="t">${esc(tl.main)}</div>
+            ${tl.tag ? `<div class="m">${esc(tl.tag)}</div>` : ''}
+            <div class="it-r"><span class="badge b-${s.k}">${esc(s.t + pct)}</span>
+            ${it.due ? `<span class="small muted">Hạn ${esc(fmtDate(it.due))}</span>${isOpen(s) && di ? ` <span class="due d-${di.c}">${esc(di.t)}</span>` : ''}` : ''}</div></div>
+          <div class="go">›</div></div>`;
+      }).join('') + `</div></div>`;
     }).join('')}`;
-  app.querySelectorAll('.chip[data-f]').forEach(b => b.onclick = () => { S.filter = b.dataset.f; homeView(); });
+  app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { S[b.dataset.s] = b.dataset.v; if (b.dataset.s === 'buoi') S.open = {}; homeView(); });
+  const sel = document.getElementById('skSel'); if (sel) sel.onchange = () => { S.skill = sel.value; homeView(); };
+  app.querySelectorAll('[data-tog]').forEach(h => h.onclick = () => { const g = h.parentNode, o = !g.classList.contains('open'); g.classList.toggle('open', o); S.open[h.dataset.tog] = o; });
+  const gn = document.getElementById('goNext'); if (gn) gn.onclick = () => { location.hash = 'bai=' + encodeURIComponent(next[0].id); };
   document.getElementById('refresh').onclick = async () => { app.innerHTML = '<div class="spin"></div>'; await reload(); homeView(); };
   app.querySelectorAll('.item').forEach(el => el.onclick = () => { location.hash = 'bai=' + encodeURIComponent(el.dataset.id); });
   window.scrollTo(0, 0);
@@ -481,6 +557,13 @@ function itemView(id) {
         <div id="msg"></div>
         <button class="btn full" id="submit">${submitted ? 'Nộp lại (thay bài cũ)' : 'Nộp bài'}</button></div>`}
     </div>`;
+  {
+    const sib = S.data.items.filter(x => x.buoi === it.buoi), k = sib.findIndex(x => x.id === it.id);
+    const pv = sib[k - 1], nx = sib[k + 1];
+    if (pv || nx) app.insertAdjacentHTML('beforeend', `<div class="pn">${pv ? `<button class="btn sec" id="pvB">‹ ${esc(splitTitle(pv.title).main.slice(0, 40))}</button>` : '<span style="flex:1"></span>'}${nx ? `<button class="btn sec" id="nxB">${esc(splitTitle(nx.title).main.slice(0, 40))} ›</button>` : '<span style="flex:1"></span>'}</div>`);
+    if (pv) document.getElementById('pvB').onclick = () => { location.hash = 'bai=' + encodeURIComponent(pv.id); };
+    if (nx) document.getElementById('nxB').onclick = () => { location.hash = 'bai=' + encodeURIComponent(nx.id); };
+  }
 
   document.getElementById('back').onclick = () => { location.hash = ''; };
   if (it.hasAudio) loadAudio(it);
