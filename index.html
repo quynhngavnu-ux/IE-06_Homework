@@ -69,6 +69,9 @@ textarea{min-height:240px;resize:vertical;line-height:1.6}
 .dl-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 2px 6px;padding:8px 12px;border-radius:10px;border-left:5px solid var(--brand);background:#eaf0f8}
 .dl-h.dl-soon{border-left-color:#e08a1e;background:#fff2df}.dl-h.dl-late{border-left-color:var(--bad);background:var(--badbg)}.dl-h.dl-done{border-left-color:#bdb7aa;background:#f0ede6}
 .dl-d{font-size:14.5px}.dl-r{display:flex;gap:8px;align-items:center}
+.tabs2{display:flex;gap:6px;background:#ebe7de;border-radius:12px;padding:4px;margin:6px 0 4px}.tabs2 button{flex:1;font:inherit;font-weight:600;font-size:14.5px;border:0;border-radius:9px;padding:9px 6px;background:transparent;color:var(--muted);cursor:pointer}.tabs2 button.on{background:#fff;color:var(--ink);box-shadow:var(--sh)}
+.kq2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.kqb{border-radius:12px;padding:10px 12px}.kqb.ok{background:var(--okbg);color:var(--ok)}.kqb.bad{background:var(--badbg);color:var(--bad)}.kqb span{font-size:11.5px;font-weight:700;text-transform:uppercase;display:block}.kqb b{font-size:24px;display:block;line-height:1.2}.kqb small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
+.kl{display:grid;grid-template-columns:1fr 90px;gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px solid #f0ece3}.kl:last-child{border:0}.kl-n{font-weight:600;font-size:14px;grid-column:1/-1}.kl .progress{margin:0}.kl-v{font-weight:700;font-size:14px;text-align:right}
 .group-h{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 8px}
 .group-h b{font-size:17px}
 .item{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:12px;box-shadow:var(--sh);padding:12px 14px;margin:8px 0;cursor:pointer;border:1.5px solid transparent}
@@ -155,7 +158,7 @@ const CONFIG = {
 
 const CHUNK = 3 * 1024 * 1024;   // chia hết cho 3: ghép base64 các phần không bị lỗi
 const app = document.getElementById('app');
-const S = { code: '', data: null, filter: 'all', buoi: '', skill: '', open: {}, cur: null, draft: {}, imgs: [], media: null, rec: null };
+const S = { code: '', data: null, filter: 'all', tab: 'bai', rbuoi: '', buoi: '', skill: '', open: {}, cur: null, draft: {}, imgs: [], media: null, rec: null };
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
@@ -329,7 +332,46 @@ function dueInfo(due, now) {
   return d < 0 ? { c: 'late', t: 'Quá hạn ' + rel } : { c: d < 864e5 ? 'soon' : 'ok', t: 'Còn ' + rel };
 }
 const isOpen = s => s.k === 'todo' || s.k === 'late';
+function tabBar() { return `<div class="tabs2"><button class="${S.tab === 'bai' ? 'on' : ''}" data-tab="bai">📚 Bài tập</button><button class="${S.tab === 'kq' ? 'on' : ''}" data-tab="kq">📊 Kết quả của em</button></div>`; }
+function wireTabs() { app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; homeView(); }); }
+function kindGroup(k) {
+  k = String(k || '');
+  if (/^A-/.test(k)) return 'Trắc nghiệm'; if (/NG$/.test(k)) return k.startsWith('Y') ? 'Yes/No/Not Given' : 'True/False/Not Given';
+  if (/^(True\/False|Yes\/No)$/.test(k)) return k; if (/^Khung/.test(k)) return 'Điền từ trong khung'; if (/^Nối/.test(k)) return 'Nối (matching)';
+  if (k === 'Điền từ') return 'Điền từ'; if (k === 'Chia động từ') return 'Viết lại câu / chia động từ'; if (k === 'Sắp xếp') return 'Sắp xếp câu';
+  if (k === 'Chép chính tả') return 'Chép chính tả'; if (k === 'Trả lời ngắn') return 'Trả lời ngắn'; return 'Khác';
+}
+function kqView() {
+  const d = S.data, items = d.items, now = d.now;
+  const done = items.map(it => [it, d.subs[it.id]]).filter(x => x[1] && x[1].attempts);
+  const autos = done.filter(x => x[0].type === 'Đáp án' && x[1].total);
+  const pc = x => x[1].correct / x[1].total;
+  const avg = autos.length ? Math.round(autos.reduce((a, x) => a + x[1].correct, 0) / autos.reduce((a, x) => a + x[1].total, 0) * 100) : null;
+  const best = autos.slice().sort((a, b) => pc(b) - pc(a))[0], worst = autos.slice().sort((a, b) => pc(a) - pc(b))[0];
+  const kinds = {}; autos.forEach(x => { const g = kindGroup(x[0].kind); (kinds[g] = kinds[g] || { c: 0, t: 0 }); kinds[g].c += x[1].correct; kinds[g].t += x[1].total; });
+  const kl = Object.entries(kinds).map(([k, v]) => ({ k, ...v, p: v.c / v.t })).sort((a, b) => a.p - b.p);
+  const bu = [...new Set(done.map(x => x[0].buoi))];
+  if (S.rbuoi && !bu.includes(S.rbuoi)) S.rbuoi = '';
+  const hist = done.filter(x => !S.rbuoi || x[0].buoi === S.rbuoi).sort((a, b) => (typeof b[1].time === 'number' ? b[1].time : 0) - (typeof a[1].time === 'number' ? a[1].time : 0));
+  const nm = x => x ? splitTitle(x[0].title).main : '';
+  app.innerHTML = tabBar() + `
+    <div class="card prog-card"><div class="pg-top"><div><b class="pg-n">${done.length}/${items.length}</b> <span class="muted">bài đã nộp</span></div><b>${avg == null ? '—' : avg + '%'}</b></div>
+      <div class="small muted">${avg == null ? 'Chưa có bài tự chấm nào để tính điểm.' : 'Tỷ lệ đúng trung bình của các bài tự chấm'}</div>
+      <div class="kq2"><div class="kqb ok"><span>Cao nhất</span><b>${best ? Math.round(pc(best) * 100) + '%' : '—'}</b><small>${esc(nm(best))}</small></div>
+      <div class="kqb bad"><span>Thấp nhất</span><b>${worst ? Math.round(pc(worst) * 100) + '%' : '—'}</b><small>${esc(nm(worst))}</small></div></div></div>
+    ${kl.length ? `<div class="nav-h">Dạng bài em cần ôn (yếu nhất ở trên)</div><div class="card" style="padding:12px 16px">${kl.map(x => `<div class="kl"><div class="kl-n">${esc(x.k)}</div><div class="progress"><i style="width:${Math.round(x.p * 100)}%;background:${x.p < .5 ? 'var(--bad)' : x.p < .75 ? '#e08a1e' : 'var(--ok)'}"></i></div><div class="kl-v">${Math.round(x.p * 100)}% <span class="muted small">(${x.c}/${x.t})</span></div></div>`).join('')}</div>` : ''}
+    <div class="nav-h">Lịch sử bài đã làm</div>
+    <div class="chips scroll"><button class="chip ${S.rbuoi ? '' : 'on'}" data-rb="">Tất cả</button>${bu.map(b => `<button class="chip ${S.rbuoi === b ? 'on' : ''}" data-rb="${esc(b)}">${esc(b)}</button>`).join('')}</div>
+    ${hist.length ? hist.map(([it, sb]) => { const tl = splitTitle(it.title), st = statusOf(it);
+      return `<div class="item" data-id="${esc(it.id)}"><div class="sk ${skClass(it.skill)}">${skLabel(it.skill)}</div><div class="it-b"><div class="t">${esc(tl.main)}</div><div class="m">${esc(it.buoi)}${tl.tag ? ' · ' + esc(tl.tag) : ''} · nộp ${esc(fmtDate(typeof sb.time === 'number' ? sb.time : null))}${sb.late ? ' (muộn)' : ''}</div>
+      <div class="it-r"><span class="badge b-${st.k}">${esc(st.t)}${st.k === 'done' && sb.total ? ' · ' + Math.round(sb.correct / sb.total * 100) + '%' : ''}</span>${sb.comment ? '<span class="due d-ok">💬 Có nhận xét của cô</span>' : ''}</div></div><div class="go">›</div></div>`; }).join('') : '<div class="card muted">Chưa có bài nào được nộp.</div>'}`;
+  wireTabs();
+  app.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => { S.rbuoi = b.dataset.rb; kqView(); });
+  app.querySelectorAll('.item').forEach(el => el.onclick = () => { location.hash = 'bai=' + encodeURIComponent(el.dataset.id); });
+  window.scrollTo(0, 0);
+}
 function homeView() {
+  if (S.tab === 'kq') return kqView();
   const d = S.data, items = d.items, now = d.now;
   const st = items.map(statusOf);
   const N = items.length, nOpen = st.filter(isOpen).length, nDone = N - nOpen;
@@ -358,7 +400,7 @@ function homeView() {
   const openG = g => g.name in S.open ? S.open[g.name] : (filtering || gs.length === 1 || g.name === focusBuoi);
   const nt = next && splitTitle(next[0].title), ni = next && dueInfo(next[0].due, now);
   const chip = (k, v, label) => `<button class="chip ${S[k] === v ? 'on' : ''}" data-s="${k}" data-v="${esc(v)}">${label}</button>`;
-  app.innerHTML = `
+  app.innerHTML = tabBar() + `
     <div class="card prog-card">
       <div class="pg-top"><div><b class="pg-n">${nDone}/${N}</b> <span class="muted">bài đã nộp</span></div><b>${N ? Math.round(nDone / N * 100) : 0}%</b></div>
       <div class="progress"><i style="width:${N ? nDone / N * 100 : 0}%"></i></div>
@@ -412,6 +454,7 @@ function homeView() {
         }).join('');
       })() + `</div></div>`;
     }).join('')}`;
+  wireTabs();
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { S[b.dataset.s] = b.dataset.v; if (b.dataset.s === 'buoi') S.open = {}; homeView(); if (b.classList.contains('pgs')) { const e = document.getElementById('listTop'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
   const sel = document.getElementById('skSel'); if (sel) sel.onchange = () => { S.skill = sel.value; homeView(); };
   app.querySelectorAll('[data-tog]').forEach(h => h.onclick = () => { const g = h.parentNode, o = !g.classList.contains('open'); g.classList.toggle('open', o); S.open[h.dataset.tog] = o; });

@@ -1,4 +1,4 @@
-f<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -91,6 +91,7 @@ td.lowv{color:var(--bad);font-weight:700}
 .qt{width:100%;border-collapse:collapse}.qt th{font-size:12px;text-align:left;padding:4px;font-weight:600}.qt td{padding:3px;vertical-align:top}
 .qt input,.qt textarea{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13.5px;resize:vertical;min-height:32px}
 .pbox{position:relative}.bold-btn{position:absolute;right:4px;top:4px;z-index:1;width:22px;height:22px;padding:0;border:1px solid var(--line);border-radius:5px;background:#fff;font-weight:800;font-size:12px;cursor:pointer}.bold-btn:hover{background:#f3ece0}.pbox textarea{padding-right:30px}
+.rk-b{flex:1;min-width:200px;border-radius:10px;padding:8px 12px}.rk-b.ok{background:var(--okbg);color:var(--ok)}.rk-b.bad{background:var(--badbg);color:var(--bad)}.rk-b span{font-size:11.5px;font-weight:700;text-transform:uppercase;display:block}.rk-b b{font-size:22px}.rk-b small{display:block;color:var(--muted);font-size:12px}
 .qt input.empty{border-color:#efb7ab;background:#fff6f4}.qn2{font-weight:700;font-size:13px;padding-top:9px!important;width:34px}
 .mini-x{border:0;background:none;color:var(--muted);cursor:pointer;padding:6px}.qt-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}.qt-paste{margin-top:6px}.qt-paste textarea{width:100%}
 a.ttl{color:var(--ink);font-weight:700;text-decoration:none}a.ttl:hover{color:var(--brand);text-decoration:underline}
@@ -288,6 +289,7 @@ function tongView() {
       <button class="btn sm" id="toGiao" style="margin-left:auto">＋ Giao bài mới</button>
     </div>
     ${dashHTML(items)}
+    ${rankHTML(items)}
     <h3 class="sec-h">Bài đã giao</h3>
     ${groups.length ? groups.map(g => `<div class="tbl" style="margin-bottom:14px;max-height:none"><table class="items"><thead><tr>
       <th colspan="2">${esc(g.name)}</th><th>Hạn nộp</th><th>Trạng thái</th><th>Đã xem</th><th>Đã nộp</th><th>Đã chấm</th><th></th></tr></thead><tbody>
@@ -319,6 +321,7 @@ function tongView() {
   wireDash(items);
   document.getElementById('fb').onchange = e => { T.f.buoi = e.target.value; tongView(); };
   document.getElementById('toGiao').onclick = () => { T.tab = 'giao'; render(); };
+  const th = document.getElementById('toHist'); if (th) th.onclick = () => { T.f.st = 'graded'; T.f.id = ''; T.f.code = ''; T.tab = 'cham'; render(); };
   app.querySelectorAll('td.c').forEach(td => td.onclick = () => gradeView(td.dataset.code, td.dataset.id));
   app.querySelectorAll('[data-cham]').forEach(b => b.onclick = e => { e.preventDefault(); T.f.code = ''; T.f.id = b.dataset.cham; T.f.st = 'all'; T.tab = 'cham'; render(); });
   app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editItem(b.dataset.edit));
@@ -445,6 +448,23 @@ function atRisk(code) {
 function avgPct(items) {
   const ps = []; items.forEach(it => T.d.students.forEach(st => { const p = subPct(T.byKey[st.code + '|' + it.id], it); if (p != null) ps.push(p); }));
   return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null;
+}
+function rankHTML(items) {
+  const sts = T.d.students, N = items.length;
+  const rows = sts.map(st => {
+    const ps = [], sub = items.filter(it => { const s = T.byKey[st.code + '|' + it.id]; return s && (s.attempts || s.score); });
+    items.forEach(it => { const p = subPct(T.byKey[st.code + '|' + it.id], it); if (p != null) ps.push(p); });
+    return { name: st.name, n: sub.length, avg: ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null, g: ps.length };
+  }).sort((a, b) => (b.avg == null ? -1 : b.avg) - (a.avg == null ? -1 : a.avg) || b.n - a.n);
+  const all = []; items.forEach(it => sts.forEach(st => { const p = subPct(T.byKey[st.code + '|' + it.id], it); if (p != null) all.push({ p, it, name: st.name }); }));
+  all.sort((a, b) => b.p - a.p); const hi = all[0], lo = all[all.length - 1];
+  const short = t => String(t).split(' · ').slice(-2).join(' · ').slice(0, 48);
+  return `<div class="card" style="padding:16px;margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b style="font-size:17px">🏆 Bảng xếp hạng lớp</b>
+    <button class="btn sm sec" id="toHist">Xem lịch sử bài đã chấm ›</button></div>
+    <div class="small muted" style="margin:2px 0 10px">Điểm TB tính trên các bài đã có điểm trong phạm vi đang lọc (Buổi ở trên). Chọn "Tất cả" để xem cả các buổi cũ.</div>
+    ${hi ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div class="rk-b ok"><span>Cao nhất</span><b>${pctTxt(hi.p)}</b><small>${esc(hi.name)} · ${esc(short(hi.it.title))}</small></div><div class="rk-b bad"><span>Thấp nhất</span><b>${pctTxt(lo.p)}</b><small>${esc(lo.name)} · ${esc(short(lo.it.title))}</small></div></div>` : ''}
+    <table class="items" style="width:100%"><thead><tr><th>Hạng</th><th>Học viên</th><th>Điểm TB</th><th>Đã nộp</th></tr></thead><tbody>
+    ${rows.map((r, i) => `<tr><td><b>${r.avg == null ? '—' : i + 1}</b></td><td>${esc(r.name)}</td><td><b>${pctTxt(r.avg)}</b> <span class="small muted">${r.g ? '(' + r.g + ' bài có điểm)' : ''}</span></td><td>${r.n}/${N}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function dashHTML(items) {
   const sts = T.d.students, N = sts.length;
@@ -779,11 +799,12 @@ function chamView() {
   }
   if (f.code) list = list.filter(s => s.code === f.code);
   if (f.st === 'need') list = list.filter(s => s.attempts && !s.score && s.type !== 'Đáp án');
+  else if (f.st === 'graded') list = list.filter(s => s.score || (s.type === 'Đáp án' && s.attempts));
   else list = list.filter(s => s.attempts || s.score);
   list.sort((a, b) => (typeof b.time === 'number' ? b.time : 0) - (typeof a.time === 'number' ? a.time : 0));
   const skills = [...new Set(T.items.map(i => i.skill))];
   app.innerHTML = `<div class="filters">
-      <select id="f-st">${opt('need', f.st, 'Cần chấm (Viết, Nói, Ảnh)')}${opt('all', f.st, 'Tất cả bài đã nộp')}</select>
+      <select id="f-st">${opt('need', f.st, 'Chờ chấm (Viết, Nói, Ảnh)')}${opt('graded', f.st, 'Đã chấm xong (lịch sử)')}${opt('all', f.st, 'Tất cả bài đã nộp')}</select>
       <select id="f-buoi">${opt('', f.buoi, 'Mọi buổi')}${T.buois.map(b => opt(b, f.buoi)).join('')}</select>
       <select id="f-skill">${opt('', f.skill, 'Mọi kỹ năng')}${skills.map(s => opt(s, f.skill)).join('')}</select>
       <select id="f-code">${opt('', f.code, 'Mọi học sinh')}${T.d.students.map(s => opt(s.code, f.code, s.name)).join('')}</select>
