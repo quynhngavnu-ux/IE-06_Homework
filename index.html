@@ -127,7 +127,7 @@ audio,video{width:100%;border-radius:10px}
 <script>
 /* ====== CÀI ĐẶT: dán URL /exec của Apps Script vào ENDPOINT ====== */
 const CONFIG = {
-  ENDPOINT: 'https://script.google.com/macros/s/AKfycbzLkU0AO3bpvBbWq1NMM6RUOfThBUedBg4NJxsYbqBIWZnfI_6YatErQPcZfvWb4YUpvw/exec',
+  ENDPOINT: 'https://script.google.com/macros/s/AKfycbzHtDXuuBlbYfpVL8OBLcw5LPZEaY3p9r4WYkuUyyYVn-ESFhqaodCn7dTCgxr3BdNoSA/exec',
   TEACHER: 'cô Nga',
   MAX_IMAGES: 6,
   REC_MAX_SEC: 300            // ghi hình/ghi âm tối đa 5 phút
@@ -142,6 +142,7 @@ const store = {
   set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
   del(k){ try { localStorage.removeItem(k); } catch(e){} }
 };
+const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtDate = ms => ms ? new Date(ms).toLocaleString('vi-VN', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
 const ERR = {
@@ -389,7 +390,7 @@ function itemView(id) {
       const keyTxt = it.key && it.marks && !it.marks[i] ? `<div class="key">Đáp án: ${esc(it.key[i])}</div>` : '';
       let ctl; const lst = listOpts(it.kind), q = (it.qs || [])[i] || null;
       const toks = q && q.o && q.o.length ? q.o : null;
-      const head = q && q.p && !(it.kind === 'Sắp xếp' && toks && !locked && q.p.includes('/')) ? `<div class="qp">${esc(q.p)}</div>` + (toks && opts && !lst ? `<div class="qo">${toks.map(o => `<div>${esc(o)}</div>`).join('')}</div>` : '') : '';
+      const head = q && q.p && !(it.kind === 'Sắp xếp' && toks && !locked && q.p.includes('/')) ? `<div class="qp">${rich(q.p)}</div>` + (toks && opts && !lst ? `<div class="qo">${toks.map(o => `<div>${esc(o)}</div>`).join('')}</div>` : '') : '';
       const ex = q && q.e ? `<div class="ex">💡 ${esc(q.e)}</div>` : '';
       if (it.kind === 'Sắp xếp' && toks && !locked) {
         const ord = ((S.draft.ord || {})[i] || []).filter(k => k < toks.length);

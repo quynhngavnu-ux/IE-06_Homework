@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+f<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -90,6 +90,7 @@ td.lowv{color:var(--bad);font-weight:700}
 .re{min-height:120px;max-height:420px;overflow:auto;padding:10px 12px;font-size:14.5px;outline:none}.re table{border-collapse:collapse}.re td,.re th{border:1px solid var(--line);padding:4px 6px}.re img{max-width:100%}
 .qt{width:100%;border-collapse:collapse}.qt th{font-size:12px;text-align:left;padding:4px;font-weight:600}.qt td{padding:3px;vertical-align:top}
 .qt input,.qt textarea{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13.5px;resize:vertical;min-height:32px}
+.pbox{position:relative}.bold-btn{position:absolute;right:4px;top:4px;z-index:1;width:22px;height:22px;padding:0;border:1px solid var(--line);border-radius:5px;background:#fff;font-weight:800;font-size:12px;cursor:pointer}.bold-btn:hover{background:#f3ece0}.pbox textarea{padding-right:30px}
 .qt input.empty{border-color:#efb7ab;background:#fff6f4}.qn2{font-weight:700;font-size:13px;padding-top:9px!important;width:34px}
 .mini-x{border:0;background:none;color:var(--muted);cursor:pointer;padding:6px}.qt-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}.qt-paste{margin-top:6px}.qt-paste textarea{width:100%}
 a.ttl{color:var(--ink);font-weight:700;text-decoration:none}a.ttl:hover{color:var(--brand);text-decoration:underline}
@@ -165,6 +166,7 @@ const app = document.getElementById('app');
 const T = { token: '', d: null, tab: 'tong', f: { buoi: '', skill: '', st: 'need', code: '', id: '' }, fileCache: {} };
 const ss = { get(k){try{return sessionStorage.getItem(k)}catch(e){return null}}, set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}, del(k){try{sessionStorage.removeItem(k)}catch(e){}} };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const fmt = ms => typeof ms === 'number' ? new Date(ms).toLocaleString('vi-VN', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : (ms || '');
 
 async function api(params, post) {
@@ -373,15 +375,22 @@ function qTable(rows, start, kind, onChange) {
   const w = document.createElement('div'); w.className = 'qt-wrap';
   const showO = () => !!letters(kind) && !listOpts(kind) && /^A-/.test(kind);
   const draw = () => {
-    w.innerHTML = `<table class="qt"><thead><tr><th>Câu</th><th>Đáp án <span class="muted">(nhiều cách đúng: dùng /)</span></th><th>Câu hỏi <span class="muted">(tùy chọn)</span></th>${showO() ? '<th>Các lựa chọn <span class="muted">(cách nhau |)</span></th>' : ''}<th>Giải thích <span class="muted">(hiện sau khi nộp)</span></th><th></th></tr></thead><tbody>
+    w.innerHTML = `<table class="qt"><thead><tr><th>Câu</th><th>Đáp án <span class="muted">(nhiều cách đúng: dùng /)</span></th><th>Câu hỏi <span class="muted">(tùy chọn · chọn chữ rồi bấm <b>B</b> để in đậm)</span></th>${showO() ? '<th>Các lựa chọn <span class="muted">(cách nhau |)</span></th>' : ''}<th>Giải thích <span class="muted">(hiện sau khi nộp)</span></th><th></th></tr></thead><tbody>
       ${rows.map((r, i) => `<tr><td class="qn2">${(+start || 1) + i}</td><td><input data-i="${i}" data-k="k" value="${esc(r.k)}" class="${r.k.trim() ? '' : 'empty'}"></td>
-        <td><textarea rows="1" data-i="${i}" data-k="p">${esc(r.p)}</textarea></td>${showO() ? `<td><textarea rows="1" data-i="${i}" data-k="o">${esc(r.o)}</textarea></td>` : ''}
+        <td><div class="pbox"><button type="button" class="bold-btn" data-bold="${i}" title="In đậm phần đang chọn (Ctrl+B)">B</button><textarea rows="1" data-i="${i}" data-k="p">${esc(r.p)}</textarea></div></td>${showO() ? `<td><textarea rows="1" data-i="${i}" data-k="o">${esc(r.o)}</textarea></td>` : ''}
         <td><textarea rows="1" data-i="${i}" data-k="e">${esc(r.e)}</textarea></td><td><button type="button" class="mini-x" data-del="${i}" title="Xóa câu">✕</button></td></tr>`).join('')}
       </tbody></table>
       <div class="qt-act"><button type="button" class="btn sm sec" data-add>＋ Thêm câu</button><button type="button" class="btn sm sec" data-paste>📋 Dán nhanh cả cột đáp án</button>
         <span class="small muted">${rows.length} câu · ${rows.filter(r => r.k.trim()).length} câu có đáp án</span></div>
       <div class="qt-paste hide"><textarea rows="4" placeholder="Mỗi câu một dòng, hoặc B A C A B"></textarea><button type="button" class="btn sm" data-pgo>Điền vào bảng</button></div>`;
     w.querySelectorAll('[data-k]').forEach(inp => inp.oninput = () => { rows[+inp.dataset.i][inp.dataset.k] = inp.value; if (inp.dataset.k === 'k') inp.classList.toggle('empty', !inp.value.trim()); onChange(rows, false); });
+    const boldIt = (ta) => { const a = ta.selectionStart, b = ta.selectionEnd; if (a === b) { ta.focus(); return; }
+      const v = ta.value, sel = v.slice(a, b);
+      const un = sel.startsWith('**') && sel.endsWith('**') && sel.length > 4;
+      const nv = un ? v.slice(0, a) + sel.slice(2, -2) + v.slice(b) : v.slice(0, a) + '**' + sel + '**' + v.slice(b);
+      ta.value = nv; ta.dispatchEvent(new Event('input')); ta.focus(); ta.setSelectionRange(a, a + (un ? sel.length - 4 : sel.length + 4)); };
+    w.querySelectorAll('[data-bold]').forEach(b => { const ta = b.parentNode.querySelector('textarea'); b.onmousedown = e => e.preventDefault(); b.onclick = () => boldIt(ta);
+      ta.onkeydown = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); boldIt(ta); } }; });
     w.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { rows.splice(+b.dataset.del, 1); draw(); onChange(rows, true); });
     w.querySelector('[data-add]').onclick = () => { rows.push({ k: '', p: '', o: '', e: '' }); draw(); onChange(rows, true); };
     w.querySelector('[data-paste]').onclick = () => w.querySelector('.qt-paste').classList.toggle('hide');
@@ -591,7 +600,7 @@ function gradeView(code, id, queue, focusComment) {
     if (it.type !== 'Đáp án') return '';
     if (!s || !s.attempts) return '<div class="muted">Em chưa nộp bài này trên trang.</div>';
     return `<div class="gq">${Array.from({ length: it.n }, (_, i) => { const q = (it.qs || [])[i], a = (s.answers[i] || {}).a || '', fin = ovr[i] != null ? ovr[i] : auto[i];
-      return `<div class="gqr ${fin ? 'r' : 'w'}"><div class="gqn">${it.start + i}</div><div class="gqb">${q && q.p ? `<div class="small">${esc(q.p)}</div>` : ''}
+      return `<div class="gqr ${fin ? 'r' : 'w'}"><div class="gqn">${it.start + i}</div><div class="gqb">${q && q.p ? `<div class="small">${rich(q.p)}</div>` : ''}
         <div>Em trả lời: <b>${esc(a || '(bỏ trống)')}</b></div><div class="small">Đáp án: <b>${esc(it.key[i] || '')}</b>${ovr[i] != null ? ` · <span style="color:var(--warn)">cô đã sửa (máy chấm: ${auto[i] ? 'đúng' : 'sai'})</span>` : ''}</div>
         ${q && q.e ? `<div class="small pe">💡 ${esc(q.e)}</div>` : ''}</div>
         <div class="gqt"><button class="tg ${fin ? 'on' : ''}" data-q="${i}" data-v="1" title="Tính đúng">✓</button><button class="tg x ${!fin ? 'on' : ''}" data-q="${i}" data-v="0" title="Tính sai">✗</button></div></div>`; }).join('')}</div>`;
@@ -952,7 +961,7 @@ function answerPreview(it) {
     return (L ? `<div class="small muted" style="margin:6px 0">Mỗi câu học sinh chọn trong danh sách thả xuống: ${L.map(o => `<span class="ob">${esc(o)}</span>`).join(' ')}</div>` : '') +
       `<div class="small muted" style="margin:6px 0">Ô trả lời của học sinh. Đáp án được tô xanh.</div><div class="qgrid">` +
       Array.from({ length: it.n }, (_, i) => { const q = (it.qs || [])[i];
-        return (q ? `<div class="pq"><div>${esc(q.p)}</div>${q.o && q.o.length ? `<div class="small muted">${q.o.map(esc).join(' · ')}</div>` : ''}</div>` : '') +
+        return (q ? `<div class="pq"><div>${rich(q.p)}</div>${q.o && q.o.length ? `<div class="small muted">${q.o.map(esc).join(' · ')}</div>` : ''}</div>` : '') +
           answerRow(it.start + i, it.kind, it.key[i] || '') + (q && q.e ? `<div class="small pe">💡 ${esc(q.e)}</div>` : ''); }).join('') + `</div>` +
       (it.key.some(k => !String(k).trim()) ? '<div class="bad" style="margin-top:6px">Còn câu chưa có đáp án.</div>' : '');
   }
