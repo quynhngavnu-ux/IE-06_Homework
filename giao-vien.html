@@ -1139,7 +1139,7 @@ function importWorksheet(text, src) {
       if (!isText && qsRaw.length) content += `<ol>${qsRaw.map(q => `<li>${esc(q.prompt || '')}</li>`).join('')}</ol>`;
       const NAME = { MCQ_SINGLE: 'Multiple choice', MCQ_MULTI: 'Multiple choice', TF_NG: 'True/False', FILL_BLANK: 'Fill in the blanks', WORD_BANK: 'Word bank', DICTATION: 'Dictation', MATCHING: 'Matching', REORDER: 'Reorder', ERROR_CORRECTION: 'Error correction', REWRITE: 'Rewrite', SHORT_ANSWER: 'Short answer', ESSAY: 'Essay' };
       cards.push({
-        title: `${m.title || 'Bài tập'} · Part ${sec.section_id || si + 1} · ${NAME[qt] || qt}`.slice(0, 200), skill, type, kind, start: 1,
+        title: `${m.title || 'Bài tập'}${secs.length > 1 ? ' · Part ' + (sec.section_id || si + 1) : ''}${secs.length > 1 ? ' · ' + (NAME[qt] || qt) : ''}`.slice(0, 200), skill, type, kind, start: 1,
         n: isText ? qsRaw.length : 0, key: isText ? key.join('\n') : '', guide, allowImg: type === 'Viết', minWords, show: true,
         content: sanitizeT(content), files: [], audio: null, needAudio: skill === 'Nghe' || qt === 'DICTATION', script: si === 0 || qt === 'DICTATION' ? script : '',
         qs: isText ? qs : [], why: `${qsRaw.length} câu ${qt}${qs.some(q => q.e) ? ', có giải thích' : ''}`, src
