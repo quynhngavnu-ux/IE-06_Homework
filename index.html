@@ -69,7 +69,7 @@ textarea{min-height:240px;resize:vertical;line-height:1.6}
 .dl-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 2px 6px;padding:8px 12px;border-radius:10px;border-left:5px solid var(--brand);background:#eaf0f8}
 .dl-h.dl-soon{border-left-color:#e08a1e;background:#fff2df}.dl-h.dl-late{border-left-color:var(--bad);background:var(--badbg)}.dl-h.dl-done{border-left-color:#bdb7aa;background:#f0ede6}
 .dl-d{font-size:14.5px}.dl-r{display:flex;gap:8px;align-items:center}
-.tabs2{display:flex;gap:6px;background:#ebe7de;border-radius:12px;padding:4px;margin:6px 0 4px}.tabs2 button{flex:1;font:inherit;font-weight:600;font-size:14.5px;border:0;border-radius:9px;padding:9px 6px;background:transparent;color:var(--muted);cursor:pointer}.tabs2 button.on{background:#fff;color:var(--ink);box-shadow:var(--sh)}
+.tabs2{display:flex;gap:6px;background:#ebe7de;border-radius:12px;padding:4px;margin:6px 0 4px}.tabs2 button{flex:1;white-space:nowrap;font:inherit;font-weight:600;font-size:14.5px;border:0;border-radius:9px;padding:9px 6px;background:transparent;color:var(--muted);cursor:pointer}.tabs2 button.on{background:#fff;color:var(--ink);box-shadow:var(--sh)}
 .kq2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.kqb{border-radius:12px;padding:10px 12px}.kqb.ok{background:var(--okbg);color:var(--ok)}.kqb.bad{background:var(--badbg);color:var(--bad)}.kqb span{font-size:11.5px;font-weight:700;text-transform:uppercase;display:block}.kqb b{font-size:24px;display:block;line-height:1.2}.kqb small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
 .kl{display:grid;grid-template-columns:1fr 90px;gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px solid #f0ece3}.kl:last-child{border:0}.kl-n{font-weight:600;font-size:14px;grid-column:1/-1}.kl .progress{margin:0}.kl-v{font-weight:700;font-size:14px;text-align:right}
 .group-h{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 8px}
@@ -121,6 +121,11 @@ audio,video{width:100%;border-radius:10px}
 .feedback{background:#f3f7ff;border-radius:12px;padding:14px;margin-top:12px}
 .feedback .sc{font-size:26px;font-weight:700;color:var(--brand)}
 .feedback p{white-space:pre-wrap;margin:6px 0 0}
+.timer{position:sticky;top:0;z-index:30;margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#1f2a44;color:#fff;font-size:16px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.timer b{font-size:22px;font-variant-numeric:tabular-nums;margin:0 4px}.timer.t-warn{background:#b8650c}.timer.t-bad{background:#b3261e;animation:pulse 1s infinite}.timer.t-over{background:#6b6b6b}
+@keyframes pulse{50%{opacity:.82}}
+.tl-chip{display:inline-block;font-size:12px;background:#eaf0f8;color:var(--brand);border-radius:999px;padding:2px 9px;margin-left:6px;white-space:nowrap}
+.start-box{text-align:center;padding:18px 8px}.start-box .big{font-size:42px;font-weight:800;margin:6px 0}.start-box ul{text-align:left;max-width:420px;margin:12px auto;padding-left:20px;line-height:1.6}
 .sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 8px;margin-top:10px}
 .hide{display:none!important}
 .spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp 1s linear infinite;margin:30px auto}
@@ -168,6 +173,7 @@ const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtDate = ms => ms ? new Date(ms).toLocaleString('vi-VN', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
 const ERR = {
+  notstarted: 'Em bấm Bắt đầu làm bài trước nhé.',
   code: 'Mã học sinh không đúng. Em kiểm tra lại mã cô Nga gửi nhé.',
   item: 'Bài này không còn trên danh sách.',
   done: 'Em đã nộp bài này rồi (bài tự chấm chỉ nộp 1 lần).',
@@ -291,14 +297,14 @@ async function login(code) {
   app.innerHTML = '<div class="spin"></div>';
   const r = await api({ action: 'student', code });
   if (!r.ok) { S.code = code; return loginView(errText(r.error)); }
-  S.code = r.student.code; S.data = r; store.set('ie06:code', S.code);
+  S.code = r.student.code; S.data = r; S.skew = r.now - Date.now(); store.set('ie06:code', S.code);
   document.getElementById('whoName').textContent = r.student.name;
   document.getElementById('who').classList.remove('hide');
   route();
 }
 async function reload() {
   const r = await api({ action: 'student', code: S.code });
-  if (r.ok) S.data = r;
+  if (r.ok) { S.data = r; S.skew = r.now - Date.now(); }
   return r;
 }
 document.getElementById('logout').onclick = () => { store.del('ie06:code'); S.code = ''; S.data = null; location.hash = ''; loginView(); };
@@ -332,7 +338,8 @@ function dueInfo(due, now) {
   return d < 0 ? { c: 'late', t: 'Quá hạn ' + rel } : { c: d < 864e5 ? 'soon' : 'ok', t: 'Còn ' + rel };
 }
 const isOpen = s => s.k === 'todo' || s.k === 'late';
-function tabBar() { return `<div class="tabs2"><button class="${S.tab === 'bai' ? 'on' : ''}" data-tab="bai">📚 Bài tập</button><button class="${S.tab === 'kq' ? 'on' : ''}" data-tab="kq">📊 Kết quả của em</button></div>`; }
+const isMini = it => /^mini/i.test(String(it.buoi || ''));
+function tabBar() { const nm = S.data ? S.data.items.filter(it => isMini(it) && !(S.data.subs[it.id] && S.data.subs[it.id].attempts)).length : 0; return `<div class="tabs2"><button class="${S.tab === 'bai' ? 'on' : ''}" data-tab="bai">📚 Bài tập</button><button class="${S.tab === 'mini' ? 'on' : ''}" data-tab="mini">📝 Mini-test${nm ? ` <span class="due d-soon">${nm}</span>` : ''}</button><button class="${S.tab === 'kq' ? 'on' : ''}" data-tab="kq">📊 Kết quả</button></div>`; }
 function wireTabs() { app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; homeView(); }); }
 function kindGroup(k) {
   k = String(k || '');
@@ -370,9 +377,32 @@ function kqView() {
   app.querySelectorAll('.item').forEach(el => el.onclick = () => { location.hash = 'bai=' + encodeURIComponent(el.dataset.id); });
   window.scrollTo(0, 0);
 }
+function miniView() {
+  const d = S.data, now = d.now, list = d.items.filter(isMini);
+  const done = list.filter(it => d.subs[it.id] && d.subs[it.id].attempts);
+  const ps = done.map(it => d.subs[it.id]).filter(sb => sb.total).map(sb => sb.correct / sb.total);
+  const avg = ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length * 100) : null;
+  const num = b => +(String(b).match(/\d+/) || [0])[0];
+  const groups = [...new Set(list.map(i => i.buoi))].sort((a, b) => num(b) - num(a) || a.localeCompare(b));
+  app.innerHTML = tabBar() + `<div class="card prog-card"><div class="pg-top"><div><b class="pg-n">${done.length}/${list.length}</b> <span class="muted">phần mini-test đã làm</span></div><b>${avg == null ? '—' : avg + '%'}</b></div>
+      <div class="small muted">${avg == null ? 'Điểm trung bình sẽ hiện sau khi em làm các phần tự chấm.' : 'Điểm trung bình các phần tự chấm. Phần Viết và Nói do cô chấm.'}</div></div>
+    ${list.length ? '' : '<div class="card muted" style="margin-top:14px">Chưa có mini-test nào. Khi cô Nga giao, mini-test sẽ hiện ở đây.</div>'}
+    ${groups.map(g => { const its = list.filter(i => i.buoi === g), dn = its.filter(i => d.subs[i.id] && d.subs[i.id].attempts).length;
+      const dues = its.map(i => i.due).filter(Boolean), due = dues.length ? Math.min(...dues) : null, di = due ? dueInfo(due, now) : null;
+      const cls = dn === its.length ? 'dl-done' : di && di.c !== 'ok' ? 'dl-' + di.c : '';
+      const totalMin = its.reduce((a, i) => a + (i.tl || 0), 0);
+      return `<div class="dl-h ${cls}"><b>📝 ${esc(g)}</b><span class="small">${due ? '📅 Hạn nộp: ' + esc(fmtDate(due)) + (dn < its.length && di ? ' · ' + esc(di.t) : '') : ''}</span><span class="small">${dn}/${its.length} phần đã làm${totalMin ? ' · tổng ' + totalMin + ' phút' : ''}</span></div>` +
+      its.map(it => { const st = statusOf(it), sb = d.subs[it.id], tl = splitTitle(it.title);
+        return `<div class="item" data-id="${esc(it.id)}"><div class="sk ${skClass(it.skill)}">${skLabel(it.skill)}</div><div class="it-b"><div class="t">${esc(tl.main)}</div><div class="m">${esc(it.skill)}${tl.tag ? ' · ' + esc(tl.tag) : ''}${it.tl ? `<span class="tl-chip">⏱ ${it.tl} phút</span>` : ''}</div>
+        <div class="it-r"><span class="badge b-${st.k}">${esc(st.t)}${st.k === 'done' && sb && sb.total ? ' · ' + Math.round(sb.correct / sb.total * 100) + '%' : ''}</span></div></div><div class="go">›</div></div>`; }).join(''); }).join('')}`;
+  wireTabs();
+  app.querySelectorAll('.item').forEach(el => el.onclick = () => { location.hash = 'bai=' + encodeURIComponent(el.dataset.id); });
+  window.scrollTo(0, 0);
+}
 function homeView() {
   if (S.tab === 'kq') return kqView();
-  const d = S.data, items = d.items, now = d.now;
+  if (S.tab === 'mini') return miniView();
+  const d = S.data, items = d.items.filter(it => !isMini(it)), now = d.now;
   const st = items.map(statusOf);
   const N = items.length, nOpen = st.filter(isOpen).length, nDone = N - nOpen;
   const nLate = st.filter(s => s.k === 'late').length;
@@ -468,7 +498,7 @@ function homeView() {
 function stopMedia() {
   if (S.rec && S.rec.state === 'recording') try { S.rec.stop(); } catch (e) {}
   if (S.stream) S.stream.getTracks().forEach(t => t.stop());
-  S.stream = null; S.rec = null; clearInterval(S.timer);
+  S.stream = null; S.rec = null; clearInterval(S.timer); clearInterval(S.tmr);
 }
 function draftKey(id) { return 'ie06:' + S.code + ':' + id; }
 function loadDraft(id) { try { return JSON.parse(store.get(draftKey(id)) || '{}'); } catch (e) { return {}; } }
@@ -501,6 +531,7 @@ function itemView(id) {
   const locked = submitted && ((it.type === 'Đáp án' && !S.data.settings.allowResubmitAuto) || !!sub.score);
   const s = statusOf(it);
   const late = it.due && S.data.now > it.due;
+  if (it.tl && it.gated && !submitted) return startScreen(it, s);
 
   let body = '';
   const inline = new Set((String(it.content || '').match(/data-drive="([-\w]+)"/g) || []).map(x => x.slice(12, -1)));
@@ -588,13 +619,15 @@ function itemView(id) {
   if (submitted) {
     const parts = [`Em đã nộp lúc ${fmtDate(typeof sub.time === 'number' ? sub.time : null) || '—'}`];
     if (sub.attempts > 1) parts.push(`lần thứ ${sub.attempts}`);
-    if (sub.late) parts.push('nộp muộn');
+    if (sub.over) parts.push('nộp quá giờ làm bài'); else if (sub.late) parts.push('nộp muộn');
     if (sub.files) parts.push(`${sub.files} tệp đính kèm`);
     if (sub.link) parts.push('có link clip');
     info = `<div class="okbox">✓ ${esc(parts.join(' · '))}.${it.type === 'Đáp án' ? ` Kết quả: <b>đúng ${sub.correct}/${sub.total}</b>.` : ''}${it.type === 'Đáp án' && !it.key && it.due ? ` Đáp án đầy đủ hiện sau hạn nộp.` : ''}</div>`;
   }
 
+  const timed = it.tl && it.started && !submitted;
   app.innerHTML = `
+    ${timed ? '<div class="timer" id="tmr">⏱ …</div>' : ''}
     <button class="btn ghost" id="back">‹ Danh sách bài</button>
     <div class="card">
       <div class="row" style="flex-wrap:nowrap;align-items:flex-start">
@@ -623,7 +656,49 @@ function itemView(id) {
   if (it.hasAudio) loadAudio(it);
   loadDeFiles(it);
   wireItem(it, locked);
+  if (timed) startTimer(it);
   window.scrollTo(0, 0);
+}
+function startScreen(it, s) {
+  app.innerHTML = `<button class="btn ghost" id="back">‹ Danh sách bài</button>
+    <div class="card start-box"><div class="small muted">${esc(it.buoi)} · ${esc(it.skill)}</div><h2>${esc(it.title)}</h2>
+      <div class="big">⏱ ${it.tl} phút</div>
+      <ul><li>Khi em bấm <b>Bắt đầu</b>, đồng hồ chạy và <b>không dừng lại được</b>, kể cả khi em đóng trang.</li>
+      <li>Đề bài chỉ hiện sau khi em bấm Bắt đầu.</li><li>Hết giờ, bài của em <b>tự động được nộp</b> với phần đã làm.</li>
+      ${it.type === 'Đáp án' && it.n ? `<li>Bài có ${it.n} câu, tự chấm.</li>` : ''}${it.hasAudio ? '<li>Bài có audio. Em chuẩn bị tai nghe trước khi bắt đầu.</li>' : ''}</ul>
+      ${it.guide ? `<div class="guide">${esc(it.guide)}</div>` : ''}
+      <div id="smsg"></div><button class="btn full" id="startBtn">Bắt đầu làm bài</button>
+      ${it.due ? `<div class="small muted" style="margin-top:8px">Hạn nộp: ${fmtDate(it.due)}</div>` : ''}</div>`;
+  document.getElementById('back').onclick = () => { location.hash = ''; };
+  const b = document.getElementById('startBtn');
+  b.onclick = async () => {
+    b.disabled = true; b.textContent = 'Đang bắt đầu…';
+    const r = await api({ action: 'start', code: S.code, itemId: it.id }, true);
+    if (!r.ok || !r.items.length || !r.items[0].started) { b.disabled = false; b.textContent = 'Bắt đầu làm bài'; document.getElementById('smsg').innerHTML = `<div class="err">${esc(errText(r.error || 'net'))} Em thử lại nhé.</div>`; return; }
+    S.skew = r.now - Date.now();
+    S.data.items = S.data.items.map(x => x.id === it.id ? r.items[0] : x);
+    itemView(it.id);
+  };
+  window.scrollTo(0, 0);
+}
+function startTimer(it) {
+  clearInterval(S.tmr);
+  const el = document.getElementById('tmr'); if (!el) return;
+  const end = it.started + it.tl * 60000;
+  const tick = () => {
+    const left = end - (Date.now() + (S.skew || 0));
+    if (left <= 0) { clearInterval(S.tmr); el.className = 'timer t-over'; el.innerHTML = '⏱ Hết giờ, đang nộp bài…'; autoSubmit(it); return; }
+    const m = Math.floor(left / 60000), sec = Math.floor(left % 60000 / 1000);
+    el.className = 'timer' + (left < 60000 ? ' t-bad' : left < 300000 ? ' t-warn' : '');
+    el.innerHTML = `<span>⏱ Còn<b>${m}:${String(sec).padStart(2, '0')}</b></span><span class="small">${it.tl} phút</span>`;
+  };
+  tick(); S.tmr = setInterval(tick, 1000);
+}
+async function autoSubmit(it) {
+  if (!S.cur || S.cur.id !== it.id) return;
+  app.querySelectorAll('.card input, .card textarea, .card select, .card .opt, .card .chip').forEach(x => x.disabled = true);
+  if (S.rec && S.rec.state === 'recording') { try { S.rec.stop(); } catch (e) {} await new Promise(r => setTimeout(r, 900)); }
+  await doSubmit(it, true);
 }
 
 async function loadAudio(it) {
@@ -771,31 +846,31 @@ async function startRec(video) {
   rec.start(1000);
 }
 
-async function doSubmit(it) {
+async function doSubmit(it, auto) {
   const msg = document.getElementById('msg'), btn = document.getElementById('submit');
   const prog = document.getElementById('prog'), bar = document.getElementById('progBar'), ptxt = document.getElementById('progTxt');
   msg.innerHTML = '';
   const say = t => msg.innerHTML = `<div class="err">${esc(t)}</div>`;
-  if (S.rec && S.rec.state === 'recording') return say('Em bấm Dừng ghi trước khi nộp nhé.');
+  if (!auto && S.rec && S.rec.state === 'recording') return say('Em bấm Dừng ghi trước khi nộp nhé.');
   const payload = { action: 'submit', code: S.code, itemId: it.id };
   if (it.type === 'Đáp án') {
     const a = Array.from({ length: it.n }, (_, i) => String((S.draft.answers || [])[i] || '').trim());
     const empty = a.filter(x => !x).length;
-    if (empty && !confirm(`Em còn ${empty} câu chưa trả lời. Vẫn nộp?`)) return;
+    if (empty && !auto && !confirm(`Em còn ${empty} câu chưa trả lời. Vẫn nộp?`)) return;
     payload.answers = a;
   }
   if (it.type === 'Viết') {
     payload.text = (document.getElementById('essay') || {}).value || '';
-    if (!payload.text.trim() && !S.imgs.length) return say('Em gõ bài hoặc gửi ảnh bài viết tay trước khi nộp.');
+    if (!payload.text.trim() && !S.imgs.length) return say(auto ? `Hết giờ nhưng em chưa viết gì nên chưa có bài để nộp. Em báo ${CONFIG.TEACHER} nhé.` : 'Em gõ bài hoặc gửi ảnh bài viết tay trước khi nộp.');
     const n = (payload.text.trim().match(/[A-Za-zÀ-ỹ0-9]+(?:['’-][A-Za-zÀ-ỹ0-9]+)*/g) || []).length;
-    if (payload.text.trim() && it.minWords && n < it.minWords && !confirm(`Bài mới có ${n} từ (tối thiểu ${it.minWords}). Vẫn nộp?`)) return;
+    if (payload.text.trim() && it.minWords && n < it.minWords && !auto && !confirm(`Bài mới có ${n} từ (tối thiểu ${it.minWords}). Vẫn nộp?`)) return;
   }
   if (it.type === 'Nói') {
     payload.link = ((document.getElementById('link') || {}).value || '').trim();
     if (payload.link && !/^https?:\/\//.test(payload.link)) return say('Link phải bắt đầu bằng https://');
-    if (!S.media && !payload.link) return say('Em quay/chọn clip hoặc dán link clip trước khi nộp.');
+    if (!S.media && !payload.link) return say(auto ? `Hết giờ nhưng em chưa có clip để nộp. Em báo ${CONFIG.TEACHER} nhé.` : 'Em quay/chọn clip hoặc dán link clip trước khi nộp.');
   }
-  if (it.type === 'Ảnh' && !S.imgs.length) return say('Em chọn ít nhất một ảnh.');
+  if (it.type === 'Ảnh' && !S.imgs.length) return say(auto ? `Hết giờ nhưng em chưa chọn ảnh nào. Em báo ${CONFIG.TEACHER} nhé.` : 'Em chọn ít nhất một ảnh.');
   const note = document.getElementById('note'); if (note) payload.note = note.value;
 
   btn.disabled = true; prog.classList.remove('hide');
