@@ -1102,7 +1102,7 @@ function importWorksheet(text, src) {
   else {
     text = String(text || '').trim(); if (!text) throw new Error('Chưa có nội dung');
     const fence = text.match(/```(?:json|csv)?\s*([\s\S]*?)```/i); if (fence) text = fence[1].trim();
-    else { const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (!/^"/.test(text) && a >= 0 && b > a && /"sections"/.test(text)) text = text.slice(a, b + 1); }
+    else { const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (!/^["\[]/.test(text) && a >= 0 && b > a && /"sections"/.test(text)) text = text.slice(a, b + 1); }
     text = text.replace(/[“”]/g, '"');
     if (/^[\[{]/.test(text)) { let j; try { j = JSON.parse(text); } catch (e) { throw new Error('Nội dung dán vào bị thiếu hoặc lỗi. Cô copy lại toàn bộ câu trả lời của AI nhé.'); } list = Array.isArray(j) ? j : [j]; }
     else if (text.includes('\t') && !/^"/.test(text)) list = rowsToWorksheets(text.split(/\r?\n/).map(l => l.split('\t')));
@@ -1165,6 +1165,7 @@ function importWorksheet(text, src) {
       if (passage && skill !== 'Nghe') content += `<div class="passage">${passage}</div>`;
       if (wprompt && (type === 'Viết' || si === 0)) content += wprompt;
       if (sec.instruction) content += `<p><strong>${esc(sec.instruction)}</strong></p>`;
+      [].concat(sec.images || []).forEach(u => { if (/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(String(u))) content += `<p><img src="${u}"></p>`; });
       if (wb.length && qt !== 'MATCHING' && qt !== 'WORD_BANK') content += `<table><tr><td><p>${wb.map(esc).join('   ·   ')}</p></td></tr></table>`;
       if (!isText && qsRaw.length) content += `<ol>${qsRaw.map(q => `<li>${esc(q.prompt || '')}</li>`).join('')}</ol>`;
       const NAME = { MCQ_SINGLE: 'Multiple choice', MCQ_MULTI: 'Multiple choice', TF_NG: 'True/False', FILL_BLANK: 'Fill in the blanks', WORD_BANK: 'Word bank', DICTATION: 'Dictation', MATCHING: 'Matching', REORDER: 'Reorder', ERROR_CORRECTION: 'Error correction', REWRITE: 'Rewrite', SHORT_ANSWER: 'Short answer', ESSAY: 'Essay' };
